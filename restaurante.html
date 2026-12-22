@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Painel do restaurante | AMEZA</title>
-  <link rel="stylesheet" href="operacao.css">
+  <link rel="stylesheet" href="operacao.css?v=2">
   <script src="config.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script defer src="operacao-loader.js"></script>
+  <script defer src="menu-share.js?v=1"></script>
+  <script defer src="operacao-loader.js?v=2"></script>
   <link rel="icon" href="/cardapio-ameza/assets/ameza-simbolo-oficial.png?v=3" type="image/png">
   <link rel="stylesheet" href="brand.css?v=13">
   <!-- AMEZA visual cache refresh 2026-11-16 -->
@@ -31,10 +32,19 @@
     </section>
     <div id="workspace" class="hidden">
       <section class="panel" id="public-menu-panel">
-        <h2>Seu cardápio público</h2>
-        <p class="muted">Compartilhe este link ou o QR Code com seus clientes. Somente os pratos publicados aparecem para o público.</p>
+        <h2>Divulgue seu cardápio</h2>
+        <p class="muted">Este é o link exclusivo do seu restaurante. Ele abre diretamente seu cardápio público e continua o mesmo quando você atualiza os pratos.</p>
+        <label class="menu-link-label" for="public-menu-url">Link do seu cardápio</label>
         <div class="public-link-row"><input id="public-menu-url" readonly aria-label="Link público do cardápio"><button id="copy-menu-link" type="button" class="secondary">Copiar link</button></div>
-        <div class="qr-layout"><div id="menu-qr" aria-label="QR Code do cardápio"></div><div><strong>QR Code do seu cardápio</strong><p class="muted">Aponte a câmera do celular para abrir o cardápio público.</p><button id="download-qr" type="button" class="secondary">Baixar QR Code</button></div></div>
+        <div class="share-actions">
+          <a id="open-menu-link" class="btn primary" target="_blank" rel="noopener noreferrer">Abrir cardápio ↗</a>
+          <button id="share-menu-link" type="button" class="secondary">Compartilhar</button>
+          <button id="copy-menu-message" type="button" class="secondary">Copiar mensagem</button>
+          <a id="whatsapp-menu-link" class="btn secondary" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+        </div>
+        <p class="muted small">Cole o link no seu site, na bio ou nos stories do Instagram, nas redes sociais ou em mensagens. Somente os pratos publicados ficam visíveis.</p>
+        <p id="menu-share-status" role="status" aria-live="polite" class="muted small"></p>
+        <div class="qr-layout"><div id="menu-qr" aria-label="QR Code do cardápio"></div><div><strong>QR Code do seu cardápio</strong><p class="muted">Imprima para as mesas ou use em materiais de divulgação.</p><button id="download-qr" type="button" class="secondary">Baixar QR Code</button></div></div>
       </section>
       <section class="panel">
         <div class="topline"><h2>Meus pratos</h2><span id="product-total" class="muted"></span></div>

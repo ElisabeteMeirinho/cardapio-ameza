@@ -14,3 +14,6 @@
 .product-admin .topline{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.product-admin .actions{justify-content:flex-end}.product-admin .pill.warn{background:#fff0da;color:#8b592c}
 @media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}}
 @media(max-width:680px){.public-link-row{grid-template-columns:1fr}.product-admin{grid-template-columns:1fr}.product-admin .actions{justify-content:flex-start}.qr-layout{align-items:flex-start}}
+
+.menu-link-label{display:block;font-weight:700;font-size:12px;margin:16px 0 6px}.share-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.share-actions a,.share-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin:0}.share-actions a{border:1px solid var(--line);border-radius:9px;padding:10px 15px;font-weight:700;font-size:13px;text-decoration:none}.share-actions a.primary{background:#173c31;color:#fff;border-color:#173c31}.share-actions a.secondary{background:transparent;color:#173c31}.public-link-row input{width:100%;text-overflow:ellipsis}.qr-layout p{margin:8px 0 12px}
+@media(max-width:680px){.share-actions>*{flex:1 1 140px}.public-link-row button{width:100%}}

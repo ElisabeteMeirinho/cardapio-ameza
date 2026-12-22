@@ -42,7 +42,7 @@
   window.addEventListener('online', () => {
     if (!settled) setStatus('Internet restabelecida. Atualize a página para tentar novamente.');
   });
-  import('./operacao.js').catch((error) => {
+  import('./operacao.js?v=2').catch((error) => {
     settled = true;
     window.clearTimeout(timeout);
     setStatus('Não foi possível carregar o painel do restaurante. Confira sua conexão e atualize a página.', true);

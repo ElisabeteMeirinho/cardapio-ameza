@@ -7,6 +7,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => 
 const money = (value) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const config = window.AMEZA_FIREBASE_CONFIG;
 let auth, db, user = null, partner = null, products = [];
+let publicShareContent = null;
 
 function notify(message, isError = false) {
   const node = $('notice');
@@ -57,6 +58,7 @@ $('signout').addEventListener('click', () => signOut(auth));
 
 onAuthStateChanged(auth, async (currentUser) => {
   user = currentUser;
+  publicShareContent = null;
   if (!user) {
     show('signout', false);
     show('signin', true);
@@ -96,37 +98,40 @@ onAuthStateChanged(auth, async (currentUser) => {
   }
 });
 
+function shareStatus(message) {
+  $('menu-share-status').textContent = message;
+}
 function setupPublicLink() {
-  const url = new URL('menu.html', location.href);
-  url.searchParams.set('loja', user.uid);
-  $('public-menu-url').value = url.toString();
-  const qr = $('menu-qr');
-  qr.innerHTML = '';
-  if (window.QRCode) {
-    new window.QRCode(qr, { text: url.toString(), width: 168, height: 168, colorDark: '#173c31', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
-  } else {
-    qr.innerHTML = '<span class="muted">QR Code indisponível. Use o link acima.</span>';
-  }
+  const share = window.AmezaMenuShare;
+  const url = share.menuUrl(user.uid);
+  publicShareContent = share.shareContent(partner.businessName, url);
+  $('public-menu-url').value = url;
+  $('open-menu-link').href = url;
+  $('whatsapp-menu-link').href = 'https://wa.me/?text=' + encodeURIComponent(publicShareContent.message);
+  shareStatus('');
+  share.renderQr($('menu-qr'), url);
 }
 
-$('copy-menu-link').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText($('public-menu-url').value);
-    notify('Link do cardápio copiado.');
-  } catch {
+async function copyMenuText(message = false) {
+  if (!publicShareContent) return;
+  const copied = await window.AmezaMenuShare.copyText(message ? publicShareContent.message : publicShareContent.url);
+  if (copied) shareStatus(message ? 'Mensagem de divulgação copiada.' : 'Link do cardápio copiado.');
+  else {
     $('public-menu-url').select();
-    notify('Selecione e copie o link do cardápio.');
+    shareStatus('A cópia automática não está disponível. Selecione e copie o link manualmente.');
   }
+}
+$('copy-menu-link').addEventListener('click', () => copyMenuText());
+$('copy-menu-message').addEventListener('click', () => copyMenuText(true));
+$('share-menu-link').addEventListener('click', async () => {
+  if (!publicShareContent) return;
+  const result = await window.AmezaMenuShare.share(publicShareContent);
+  if (result === 'shared') shareStatus('Compartilhamento concluído pelo dispositivo.');
+  else if (result === 'copied') shareStatus('Mensagem e link copiados. Cole no aplicativo desejado.');
+  else if (result === 'unavailable') { $('public-menu-url').select(); shareStatus('Selecione e copie o link manualmente.'); }
 });
 $('download-qr').addEventListener('click', () => {
-  const canvas = $('menu-qr').querySelector('canvas');
-  const image = $('menu-qr').querySelector('img');
-  const dataUrl = canvas?.toDataURL('image/png') || image?.src;
-  if (!dataUrl) return notify('QR Code ainda não está disponível. Use o link do cardápio.', true);
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.download = 'qr-code-cardapio-ameza.png';
-  link.click();
+  if (!window.AmezaMenuShare.downloadQr($('menu-qr'), 'qr-code-cardapio-ameza.png')) shareStatus('QR Code ainda não está disponível. Use o link acima.');
 });
 
 async function refreshProducts() {
