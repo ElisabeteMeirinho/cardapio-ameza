@@ -1,0 +1,15 @@
+{
+  "name": "ameza-piloto",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-ameza \"node --test tests/firestore.test.mjs\"",
+    "check:js": "node --check menu-publico.js && node --check catalogo.js && node --check firebase-parcerias.js && node --check operacao.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1",
+    "firebase-tools": "14.27.0"
+  }
+}

@@ -40,7 +40,9 @@ service cloud.firestore {
         && allowedPlan(request.resource.data.benefit)
         && request.resource.data.adminNote is string && request.resource.data.adminNote.size() <= 1000
         && request.resource.data.reviewedBy == request.auth.uid
-        && request.resource.data.reviewedAt == request.time;
+        && request.resource.data.reviewedAt == request.time
+        // O status e o perfil público devem permanecer coerentes na mesma gravação atômica.
+        && getAfter(/databases/$(database)/documents/publicRestaurants/$(uid)).data.active == (request.resource.data.status == 'approved');
       allow delete: if false;
     }
 
@@ -63,6 +65,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/partnerApplications/$(uid)).data.status == 'approved';
     }
 
+    function activePublicMerchant(uid) {
+      return exists(/databases/$(database)/documents/publicRestaurants/$(uid))
+        && get(/databases/$(database)/documents/publicRestaurants/$(uid)).data.active == true
+        && approvedMerchant(uid);
+    }
+
     // Perfil publico minimo do estabelecimento. O administrador ativa/desativa este documento.
     // Apenas nome comercial e WhatsApp ficam publicos; dados cadastrais completos permanecem privados.
     match /publicRestaurants/{uid} {
@@ -75,6 +83,9 @@ service cloud.firestore {
         && request.resource.data.businessName is string && request.resource.data.businessName.size() > 1 && request.resource.data.businessName.size() <= 120
         && request.resource.data.whatsapp is string && request.resource.data.whatsapp.size() <= 30
         && request.resource.data.active is bool
+        && request.resource.data.active == (getAfter(/databases/$(database)/documents/partnerApplications/$(uid)).data.status == 'approved')
+        && request.resource.data.businessName == getAfter(/databases/$(database)/documents/partnerApplications/$(uid)).data.businessName
+        && request.resource.data.whatsapp == getAfter(/databases/$(database)/documents/partnerApplications/$(uid)).data.whatsapp
         && request.resource.data.updatedAt == request.time;
       allow delete: if isAdmin();
     }
@@ -89,9 +100,10 @@ service cloud.firestore {
     }
 
     match /menuProducts/{id} {
-      // Dados de pratos publicados são públicos. O site só apresenta cardápios de perfis ativos.
-      allow get, list: if resource.data.published == true
-        || (verified() && resource.data.merchantUid == request.auth.uid) || isAdmin();
+      // A suspensão bloqueia imediatamente até consultas diretas, antes da limpeza dos pratos.
+      // A consulta pública precisa restringir merchantUid e published == true.
+      allow get, list: if isAdmin() || (verified() && resource.data.merchantUid == request.auth.uid)
+        || (resource.data.published == true && activePublicMerchant(resource.data.merchantUid));
       allow create: if verified() && approvedMerchant(request.auth.uid)
         && request.resource.data.keys().hasOnly(['merchantUid','merchantName','name','price','ingredients','warnings','adaptations','milkFree','lactoseFree','glutenFree','published','createdAt'])
         && request.resource.data.keys().hasAll(['merchantUid','merchantName','name','price','ingredients','warnings','adaptations','milkFree','lactoseFree','glutenFree','published','createdAt'])
@@ -113,6 +125,7 @@ service cloud.firestore {
         && request.resource.data.merchantName == resource.data.merchantName
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','price','ingredients','warnings','adaptations','milkFree','lactoseFree','glutenFree','published','updatedAt'])
         && validMenuProduct()
+        && request.resource.data.published is bool
         && (!('updatedAt' in request.resource.data.keys()) || request.resource.data.updatedAt == request.time)
       );
       allow delete: if isAdmin() || (verified() && resource.data.merchantUid == request.auth.uid);

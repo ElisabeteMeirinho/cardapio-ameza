@@ -7,6 +7,7 @@ const config = window.AMEZA_FIREBASE_CONFIG;
 const storeId = new URLSearchParams(location.search).get('loja');
 const productsBox = $('products');
 let products = [];
+let menuLoaded = false;
 
 function normalizePhone(value) {
   let digits = String(value || '').replace(/\D/g, '');
@@ -15,13 +16,18 @@ function normalizePhone(value) {
 }
 
 function showUnavailable(title, message) {
+  menuLoaded = false;
+  products = [];
+  const link = $('restaurant-whatsapp');
+  if (link) { link.hidden = true; link.removeAttribute('href'); }
+  if ($('product-count')) $('product-count').textContent = '0 prato(s)';
   $('restaurant-name').textContent = title;
   $('restaurant-description').textContent = message;
   if (productsBox) productsBox.innerHTML = '<div class="notice danger">Este cardápio não está disponível no momento.</div>';
 }
 
 function render() {
-  if (!productsBox) return;
+  if (!productsBox || !menuLoaded) return;
   const term = ($('search')?.value || '').trim().toLocaleLowerCase('pt-BR');
   const selectedFilters = [...document.querySelectorAll('.filter-list input:checked')].map((input) => input.value);
   const visible = products.filter((product) => {
@@ -85,10 +91,11 @@ if (!productsBox) {
     const result = await getDocs(query(collection(db, 'menuProducts'), where('merchantUid', '==', storeId), where('published', '==', true)));
     products = result.docs.map((item) => ({ id: item.id, ...item.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+    menuLoaded = true;
     render();
   } catch (error) {
     console.error('AMEZA: falha ao carregar o cardápio.', error);
-    showUnavailable('Cardápio indisponível', error.message || 'Não foi possível carregar as informações.');
+    showUnavailable('Cardápio indisponível', 'Não foi possível carregar este cardápio. Volte ao catálogo ou tente novamente mais tarde.');
   }
 }
 

@@ -8,6 +8,13 @@
 - [ ] Regras do Firestore revisadas e publicadas no projeto correto.
 - [ ] Conta administradora cadastrada manualmente em `platformAdmins`.
 
+## Testes de regressão em ambiente local
+- [x] Executar `npm run check:js` — scripts verificados em 22/12/2026.
+- [x] Executar `npm test` no emulador, sem credenciais reais — 9 testes aprovados em 22/12/2026.
+- [x] Confirmar no emulador que usuários não podem ler os rascunhos de outro restaurante nem alterar suas informações.
+- [x] Confirmar no emulador que a suspensão bloqueia a leitura direta de pratos mesmo se a limpeza dos campos `published` ainda não terminou.
+- [ ] Verificar se todo perfil ativo tem uma parceria aprovada antes de publicar as novas regras.
+
 ## Testes com dados fictícios
 - [ ] Criar conta de estabelecimento e confirmar e-mail.
 - [ ] Enviar solicitação de parceria.
