@@ -20,7 +20,7 @@ Consulte `INSTRUCOES-FIREBASE.md` e `CHECKLIST-PILOTO.md`.
 Use Node.js 24 (24.12+), Java 21 e execute na raiz:
 
 ```sh
-npm install
+npm ci
 npm run check:js
 npm test
 ```
