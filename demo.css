@@ -145,3 +145,5 @@ textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 @media(max-width:800px){.maps-test-layout{grid-template-columns:1fr}.maps-map{height:300px}}
 
 .region-row{grid-template-columns:minmax(0,1fr) minmax(90px,110px) auto auto}.region-remove{padding:10px}.address-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}#checkout-address-box{display:flex;flex-direction:column;gap:12px}#checkout-address-box[hidden]{display:none}@media(max-width:700px){.region-row{grid-template-columns:minmax(0,1fr) 100px}.region-enabled{grid-column:auto}.region-remove{grid-column:auto}}
+
+.follow-options{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px 0;border-top:1px solid var(--line);margin-top:16px}.follow-options h3,.follow-options p{margin:0}.follow-options .primary{max-width:100%;white-space:normal}
