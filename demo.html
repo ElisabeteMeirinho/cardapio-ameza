@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex,nofollow">
   <title>AMEZA | Ambiente de demonstração</title>
   <link rel="icon" href="assets/ameza-simbolo-oficial.png" type="image/png">
-  <link rel="stylesheet" href="demo.css?v=1">
-  <script defer src="demo.js?v=1"></script>
+  <link rel="stylesheet" href="demo.css?v=2">
+  <script defer src="demo.js?v=2"></script>
 </head>
 <body>
 <header class="header">
@@ -15,6 +15,7 @@
     <a href="demo.html#catalogo" aria-label="AMEZA — demonstração"><img class="logo" src="assets/ameza-logo-oficial.png?v=4" alt="AMEZA — Cardápios Inclusivos"></a>
     <nav aria-label="Telas da demonstração">
       <a data-route="catalogo" href="#catalogo">Catálogo</a>
+      <a data-route="cliente" href="#cliente">Meu pedido</a>
       <a data-route="painel" href="#painel">Painel da empresa</a>
       <a data-route="pedidos" href="#pedidos">Pedidos e entregas</a>
       <a class="return" href="index.html">Site oficial ↗</a>
@@ -26,16 +27,6 @@
   <div id="view" aria-live="polite"></div>
 </main>
 <footer>AMEZA · Demonstração local no navegador · Não utiliza o Firebase de produção</footer>
-<dialog id="order-dialog" aria-labelledby="dialog-title">
-  <div class="dialog-head"><h2 id="dialog-title">Simular pedido</h2><button class="icon-button" type="button" id="close-dialog" aria-label="Fechar">×</button></div>
-  <form id="simulate-form">
-    <p id="dialog-product"></p>
-    <label>Forma de recebimento<select id="delivery-mode"><option value="retirada">Retirada no estabelecimento</option><option value="entrega">Entrega simulada</option></select></label>
-    <label>Quantidade<input id="quantity" type="number" min="1" max="10" value="1" required></label>
-    <p class="muted small">O pedido fictício aparecerá imediatamente no painel de demonstração. Não serão solicitados endereço, telefone ou pagamento.</p>
-    <div class="actions"><button type="submit" class="primary">Criar pedido de teste</button></div>
-  </form>
-</dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>
