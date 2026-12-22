@@ -6,13 +6,13 @@
   <meta name="robots" content="noindex,nofollow">
   <title>AMEZA | Ambiente de demonstração</title>
   <link rel="icon" href="assets/ameza-simbolo-oficial.png" type="image/png">
-  <link rel="stylesheet" href="demo.css?v=3">
+  <link rel="stylesheet" href="demo.css?v=4">
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script defer src="menu-share.js?v=1"></script>
-  <script defer src="demo.js?v=3"></script>
+  <script defer src="demo.js?v=4"></script>
 </head>
 <body>
-<header class="header">
+<header class="header" id="platform-header">
   <div class="header-inner">
     <a href="demo.html#catalogo" aria-label="AMEZA — demonstração"><img class="logo" src="assets/ameza-logo-oficial.png?v=4" alt="AMEZA — Cardápios Inclusivos"></a>
     <nav aria-label="Telas da demonstração">
@@ -24,11 +24,13 @@
     </nav>
   </div>
 </header>
+<header id="merchant-header" class="merchant-header" hidden></header>
 <main class="container">
   <div class="demo-banner" role="note"><span><strong>Ambiente de demonstração</strong> · Empresas, pratos e pedidos fictícios. Nenhuma compra, mensagem ou entrega real.</span><button type="button" class="text-button" id="reset-demo">Restaurar exemplos</button></div>
   <div id="view" aria-live="polite"></div>
 </main>
-<footer>AMEZA · Demonstração local no navegador · Não utiliza o Firebase de produção</footer>
+<footer id="platform-footer">AMEZA · Demonstração local no navegador · Não utiliza o Firebase de produção</footer>
+<footer id="merchant-footer" hidden></footer>
 <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>
