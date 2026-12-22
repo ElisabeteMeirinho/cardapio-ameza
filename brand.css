@@ -509,3 +509,14 @@ header{background:#0D2B21!important;opacity:1!important;isolation:isolate;z-inde
  .hero-photo{height:290px!important;min-height:290px!important}
  .hero-photo>img{height:290px!important;min-height:290px!important}
 }
+
+
+/* AMEZA: fotografia e ícones vetoriais da página inicial. */
+.home-page .hero-photo::after{display:none!important}
+.home-page .hero-photo-shade{background:linear-gradient(90deg,rgba(13,43,33,.26),transparent 44%),linear-gradient(0deg,rgba(13,43,33,.58),transparent 35%)!important}
+.home-page .feature-icon{background:#F3ECE0!important;border:1px solid #D8C5A1!important;border-radius:50%!important;width:56px!important;height:56px!important;flex:0 0 56px!important}
+.home-page .feature-icon img{width:36px!important;height:36px!important;object-fit:contain!important}
+@media(max-width:650px){
+  .home-page .feature-icon{width:42px!important;height:42px!important;flex-basis:42px!important}
+  .home-page .feature-icon img{width:27px!important;height:27px!important}
+}
