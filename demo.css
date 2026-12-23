@@ -164,3 +164,9 @@ textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .maps-attribution{display:block;white-space:nowrap;font-size:12px;font-weight:600;padding:4px 0}
 .route-settings .address-row{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:490px){.route-settings .address-row{grid-template-columns:1fr}}
+
+.location-controls{display:grid;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
+.location-controls button{width:100%;white-space:normal;min-height:44px}
+.location-controls details{font-size:13px;color:var(--muted)}.location-controls details label{margin-top:10px}.location-controls [hidden]{display:none}
+.storefront-page .merchant-header-inner,.storefront-page .merchant-header-actions,.storefront-page .merchant-brand{min-width:0}
+@media(max-width:490px){.merchant-header-inner{flex-wrap:wrap;gap:8px}.merchant-header-actions{width:100%;justify-content:space-between}.merchant-header-actions a{flex:1 1 0;text-align:center;white-space:normal}.storefront-page input,.storefront-page select,.storefront-page textarea{font-size:16px;min-width:0;max-width:100%}}
