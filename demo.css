@@ -151,3 +151,9 @@ textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .checkout-summary .customer-optin{margin:10px 0}.checkout-summary #checkout-contact-status:empty{display:none}.checkout-summary form>h2{margin-top:20px}.order-detail .actions{flex-wrap:wrap}
 
 #brand-whatsapp-test[hidden]{display:none}#brand-whatsapp-status{margin:0}
+
+.merchant-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.account-panel{max-width:480px;margin:24px auto;display:flex;flex-direction:column;gap:16px}
+.account-panel label{display:flex;flex-direction:column;gap:6px}.account-panel h1{margin:0}.account-panel p{margin:0}
+.saved-order{border-top:1px solid var(--line);padding:18px 0;display:grid;gap:10px}.saved-order:last-child{padding-bottom:0}.saved-order p,.saved-order h3{margin:0}.saved-order .actions{flex-wrap:wrap}
+@media(max-width:490px){.merchant-header-inner{flex-wrap:wrap}.merchant-header-actions{gap:5px}.merchant-header-cart{white-space:nowrap}.account-panel{margin:12px 0}}
