@@ -157,3 +157,10 @@ textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .account-panel label{display:flex;flex-direction:column;gap:6px}.account-panel h1{margin:0}.account-panel p{margin:0}
 .saved-order{border-top:1px solid var(--line);padding:18px 0;display:grid;gap:10px}.saved-order:last-child{padding-bottom:0}.saved-order p,.saved-order h3{margin:0}.saved-order .actions{flex-wrap:wrap}
 @media(max-width:490px){.merchant-header-inner{flex-wrap:wrap}.merchant-header-actions{gap:5px}.merchant-header-cart{white-space:nowrap}.account-panel{margin:12px 0}}
+
+.route-controls,.route-settings{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
+.route-controls .actions{flex-wrap:wrap}.route-controls .actions>*{flex:1 1 150px}
+#route-result{padding:10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#303030}
+.maps-attribution{display:block;white-space:nowrap;font-size:12px;font-weight:600;padding:4px 0}
+.route-settings .address-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:490px){.route-settings .address-row{grid-template-columns:1fr}}
