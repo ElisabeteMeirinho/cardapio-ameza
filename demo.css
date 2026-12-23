@@ -170,3 +170,5 @@ textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .location-controls details{font-size:13px;color:var(--muted)}.location-controls details label{margin-top:10px}.location-controls [hidden]{display:none}
 .storefront-page .merchant-header-inner,.storefront-page .merchant-header-actions,.storefront-page .merchant-brand{min-width:0}
 @media(max-width:490px){.merchant-header-inner{flex-wrap:wrap;gap:8px}.merchant-header-actions{width:100%;justify-content:space-between}.merchant-header-actions a{flex:1 1 0;text-align:center;white-space:normal}.storefront-page input,.storefront-page select,.storefront-page textarea{font-size:16px;min-width:0;max-width:100%}}
+
+.maps-attribution{white-space:normal;overflow-wrap:anywhere}.maps-attribution a{text-decoration:underline}
