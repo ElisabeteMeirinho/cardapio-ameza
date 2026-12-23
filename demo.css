@@ -149,3 +149,5 @@ textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 .follow-options{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px 0;border-top:1px solid var(--line);margin-top:16px}.follow-options h3,.follow-options p{margin:0}.follow-options .primary{max-width:100%;white-space:normal}
 
 .checkout-summary .customer-optin{margin:10px 0}.checkout-summary #checkout-contact-status:empty{display:none}.checkout-summary form>h2{margin-top:20px}.order-detail .actions{flex-wrap:wrap}
+
+#brand-whatsapp-test[hidden]{display:none}#brand-whatsapp-status{margin:0}
