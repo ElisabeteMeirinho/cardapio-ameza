@@ -186,7 +186,7 @@ function validDeliveryDraft(d){
 }
 function renderDelivery(){
  const cfg=deliveryConfig(currentStore),s=storeById(currentStore);
- $('view').innerHTML=`<a class="back" href="#painel/${s.id}">← Painel da empresa</a><div class="heading"><div><h1>Configurar entregas</h1><p>Defina os bairros atendidos e a taxa de cada um.</p></div>${storeSelect()}</div><div class="identity-layout"><form class="panel identity-form" id="delivery-config-form"><h2>Como cobrar a entrega?</h2><label>Forma de cálculo<select id="delivery-type"><option value="region" ${cfg.type==='region'?'selected':''}>Taxa fixa por bairro (sem API)</option><option value="km" ${cfg.type==='km'?'selected':''}>Distância pelas ruas (Google Maps)</option></select></label><div class="route-settings"><label>Endereço de saída da empresa (ponto público para teste)<input id="delivery-origin" maxlength="240" value="${esc(cfg.origin)}" placeholder="Ex.: Mercado Público de Itajaí, Itajaí, SC, Brasil"></label><label>Cidade e estado das entregas<input id="delivery-city" maxlength="100" value="${esc(cfg.city)}" placeholder="Ex.: Itajaí, SC, Brasil"></label><div class="address-row"><label>R$ por km<input id="delivery-rate" type="number" min="0" max="100" step="0.01" value="${cfg.rate}"></label><label>Taxa mínima (R$)<input id="delivery-min" type="number" min="0" max="500" step="0.01" value="${cfg.minimum}"></label><label>Limite (km)<input id="delivery-max" type="number" min="0.1" max="100" step="0.1" value="${cfg.maxKm}"></label></div><p class="small muted">No modo distância, o bairro continua delimitando a área atendida. Só consultamos uma rota após o cliente confirmar o endereço.</p></div><h2>Bairros atendidos</h2><p class="summary-text">No modo taxa fixa, cada bairro tem seu valor. No modo distância, as taxas por bairro não são usadas.</p><div id="region-settings" class="delivery-fields">${cfg.regions.map(regionRow).join('')}</div><button class="secondary" id="add-region" type="button">+ Adicionar bairro</button><p class="small muted">Desmarque “Atende” para suspender a entrega naquele bairro. Taxa R$ 0,00 significa entrega gratuita.</p><div class="actions"><button type="submit" class="primary">Salvar configuração de entrega</button><a class="secondary" href="#cliente/${s.id}">Testar no pedido →</a></div><p id="delivery-config-status" class="small" role="status">Alterações de teste salvas apenas neste navegador.</p></form><section class="panel identity-preview"><h2>Simular frete</h2><p class="summary-text">Confira como o cliente verá a taxa de entrega.</p><label class="delivery-test-label">Bairro<select id="delivery-test-address">${addressOptions(cfg,cfg.regions.find(r=>r.enabled)?.id)}</select></label><div id="delivery-preview" class="delivery-quote" aria-live="polite"></div></section></div>`;
+ $('view').innerHTML=`<a class="back" href="#painel/${s.id}">← Painel da empresa</a><div class="heading"><div><h1>Configurar entregas</h1><p>Defina os bairros atendidos e a taxa de cada um.</p></div>${storeSelect()}</div><div class="identity-layout"><form class="panel identity-form" id="delivery-config-form"><h2>Como cobrar a entrega?</h2><label>Forma de cálculo<select id="delivery-type"><option value="region" ${cfg.type==='region'?'selected':''}>Taxa fixa por bairro (sem API)</option><option value="km" ${cfg.type==='km'?'selected':''}>Distância pelas ruas (Geoapify)</option></select></label><div class="route-settings"><label>Endereço de saída da empresa (ponto público para teste)<input id="delivery-origin" maxlength="240" value="${esc(cfg.origin)}" placeholder="Ex.: Mercado Público de Itajaí, Itajaí, SC, Brasil"></label><label>Cidade e estado das entregas<input id="delivery-city" maxlength="100" value="${esc(cfg.city)}" placeholder="Ex.: Itajaí, SC, Brasil"></label><div class="address-row"><label>R$ por km<input id="delivery-rate" type="number" min="0" max="100" step="0.01" value="${cfg.rate}"></label><label>Taxa mínima (R$)<input id="delivery-min" type="number" min="0" max="500" step="0.01" value="${cfg.minimum}"></label><label>Limite (km)<input id="delivery-max" type="number" min="0.1" max="100" step="0.1" value="${cfg.maxKm}"></label></div><p class="small muted">No modo distância, o bairro continua delimitando a área atendida. Só consultamos uma rota após o cliente confirmar o endereço.</p></div><h2>Bairros atendidos</h2><p class="summary-text">No modo taxa fixa, cada bairro tem seu valor. No modo distância, as taxas por bairro não são usadas.</p><div id="region-settings" class="delivery-fields">${cfg.regions.map(regionRow).join('')}</div><button class="secondary" id="add-region" type="button">+ Adicionar bairro</button><p class="small muted">Desmarque “Atende” para suspender a entrega naquele bairro. Taxa R$ 0,00 significa entrega gratuita.</p><div class="actions"><button type="submit" class="primary">Salvar configuração de entrega</button><a class="secondary" href="#cliente/${s.id}">Testar no pedido →</a></div><p id="delivery-config-status" class="small" role="status">Alterações de teste salvas apenas neste navegador.</p></form><section class="panel identity-preview"><h2>Simular frete</h2><p class="summary-text">Confira como o cliente verá a taxa de entrega.</p><label class="delivery-test-label">Bairro<select id="delivery-test-address">${addressOptions(cfg,cfg.regions.find(r=>r.enabled)?.id)}</select></label><div id="delivery-preview" class="delivery-quote" aria-live="polite"></div></section></div>`;
  const draft=()=>({type:$('delivery-type').value||'region',origin:$('delivery-origin').value.trim(),city:$('delivery-city').value.trim(),rate:$('delivery-rate').valueAsNumber,minimum:$('delivery-min').valueAsNumber,maxKm:$('delivery-max').valueAsNumber,regions:Array.from($('region-settings').querySelectorAll('[data-region-id]'),row=>({id:row.dataset.regionId,name:row.querySelector('[data-field="name"]').value.trim(),fee:row.querySelector('[data-field="fee"]').valueAsNumber,enabled:row.querySelector('[data-field="enabled"]').checked}))});
  const update=()=>{const d=draft(),address=$('delivery-test-address').value,valid=validDeliveryDraft(d);$('delivery-test-address').innerHTML=addressOptions(valid?d:{regions:[]},address);$('delivery-preview').innerHTML=valid?(d.type==='km'?'<span>Frete por distância: '+money(d.minimum)+' mínimo · '+money(d.rate)+'/km · até '+d.maxKm+' km. Teste no pedido.</span>':quoteText(deliveryQuote(d,$('delivery-test-address').value))):'<span>Confira os dados, bairros e taxas.</span>'};
  $('region-settings').addEventListener('click',e=>{const button=e.target.closest('[data-remove-region]');if(button){button.closest('[data-region-id]').remove();update()}});
@@ -196,47 +196,50 @@ function renderDelivery(){
  $('delivery-config-form').addEventListener('submit',e=>{e.preventDefault();const d=draft();if(!validDeliveryDraft(d)){$('delivery-config-status').textContent='Confira os bairros, taxas e, se usar distância, informe origem, cidade e limites válidos.';return}const updated={...deliveryConfigs,[s.id]:d};try{localStorage.setItem(DELIVERY_KEY,JSON.stringify(updated));deliveryConfigs=updated;clearRouteQuote();$('delivery-config-status').textContent='Configuração salva neste navegador.';toast('Bairros e taxas salvos!')}catch{$('delivery-config-status').textContent='Não foi possível salvar.'}});
  bindStore('entregas');update();
 }
-let mapsSdkPromise=null,mapsAuthorized=false;
-function loadMapsSdk(key){
- if(mapsSdkPromise)return mapsSdkPromise;
- if(!/^[A-Za-z0-9_-]{20,150}$/.test(key))return Promise.reject(new Error('Informe uma Maps Demo Key válida.'));
- mapsSdkPromise=new Promise((resolve,reject)=>{
-  let finished=false;const script=document.createElement('script');
-  const fail=()=>{if(finished)return;finished=true;clearTimeout(timer);script.remove();mapsSdkPromise=null;reject(new Error('Não foi possível carregar o Google Maps. Confira a chave de demonstração e a conexão.'))};
-  const timer=setTimeout(fail,20000);
-  window.gm_authFailure=()=>{mapsAuthorized=false;fail();const status=$('route-status');if(status)status.textContent='Google Maps recusou a chave. Confira a Maps Demo Key e recarregue a página.'};
-  window.amezaMapsReady=()=>{if(finished)return;finished=true;clearTimeout(timer);mapsAuthorized=true;resolve(window.google.maps)};
-  script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&language=pt-BR&region=BR&loading=async&callback=amezaMapsReady';
-  script.async=true;script.onerror=fail;document.head.appendChild(script);
- });
- return mapsSdkPromise;
+// Geoapify free-plan browser integration. Keep the restricted test key in memory only.
+let geoKey='',geoOrigin=null;
+const validGeoKey=k=>/^[A-Za-z0-9_-]{20,150}$/.test(k);
+function geoKeyForTest(){const entered=$('route-key')?.value.trim()||'';return validGeoKey(entered)?entered:geoKey}
+function rememberGeoKey(key){if(geoKey!==key)geoOrigin=null;geoKey=key;$('route-key').value='';$('gps-test-settings').open=false}
+async function geoRequest(path,params,key){
+ const url=new URL('https://api.geoapify.com/v1/'+path);
+ for(const [name,value] of Object.entries({...params,apiKey:key}))url.searchParams.set(name,String(value));
+ const response=await fetch(url.toString(),{cache:'no-store',credentials:'omit'});
+ if(!response.ok){const error=new Error('Geoapify recusou a consulta.');error.httpStatus=response.status;throw error}
+ return response.json();
 }
-// Google Maps route-only test. No map instance, traffic or address autocomplete calls.
+function geoError(error){return error?.httpStatus===429?'Limite de consultas atingido. Tente mais tarde ou preencha manualmente.':error?.httpStatus===401||error?.httpStatus===403?'Chave Geoapify não autorizada. Confira a chave e as origens permitidas.':'Não foi possível consultar a Geoapify. Confira a conexão e o endereço.'}
+function geoCity(r){return String(r.city||r.municipality||r.county||'')}
+function geoCityMatches(r,cfg){return regionNameKey(geoCity(r))===regionNameKey((cfg.city||'Itajaí, SC, Brasil').split(',')[0].trim())}
+async function geoFind(text,cfg,key,isOrigin=false){
+ const response=await geoRequest('geocode/search',{text,format:'json',filter:'countrycode:br',lang:'pt',limit:5},key);
+ const result=(response.results||[]).find(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lon)&&geoCityMatches(r,cfg)&&(isOrigin?['amenity','building','street'].includes(r.result_type):!!r.street&&!!r.housenumber&&regionNameKey(r.street)===regionNameKey(checkoutStreet)&&regionNameKey(r.housenumber)===regionNameKey(checkoutNumber)));
+ if(!result)throw new Error('Endereço não localizado com segurança.');
+ return {lat:result.lat,lng:result.lon};
+}
 let routeQuote=null,routeBusy=false,routeVersion=0,routeGps=null;
 function clearRouteQuote(){routeQuote=null;routeGps=null;routeVersion++;const status=$('route-status');if(status)status.textContent='Endereço ou localização alterado. Calcule para obter o frete.';const gps=$('gps-status');if(gps)gps.textContent='Confira o endereço ou use sua localização.'}
 function routeSignature(cfg){return JSON.stringify([currentStore,cfg.origin,cfg.city,cfg.rate,cfg.minimum,cfg.maxKm,checkoutAddress,checkoutStreet.trim(),checkoutNumber.trim(),checkoutComplement.trim()])}
 function calculateDistanceFee(cfg,meters){if(!Number.isFinite(meters)||meters<0)return {ok:false,message:'Distância inválida.'};const km=meters/1000;if(km>cfg.maxKm)return {ok:false,message:'Endereço fora do limite de entrega.'};return {ok:true,fee:Math.round(Math.max(cfg.minimum,km*cfg.rate)*100)/100}}
-function locationControls(){return `<div class="location-controls"><button class="secondary" id="route-gps" type="button">Usar localização do dispositivo</button><p id="gps-status" class="small muted" role="status">Preencha o endereço automaticamente ou informe manualmente.</p><small id="gps-attribution" translate="no" class="maps-attribution" hidden>Google Maps</small><details id="gps-test-settings"><summary>Configuração técnica de teste</summary><p class="small muted">Somente para homologação em locais públicos. A chave não fica salva. A chave de demonstração pode não aceitar a consulta de endereço.</p><label>Chave do Google Maps para teste<input id="route-key" type="password" autocomplete="off" maxlength="150" placeholder="Chave autorizada para teste"></label></details></div>`}
+function locationControls(){return `<div class="location-controls"><button class="secondary" id="route-gps" type="button">Usar localização do dispositivo</button><p id="gps-status" class="small muted" role="status">Preencha o endereço automaticamente ou informe manualmente.</p><small id="gps-attribution" class="maps-attribution" hidden><a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><details id="gps-test-settings"><summary>Configuração técnica de teste</summary><p class="small muted">Somente para homologação em locais públicos. Cole a chave gratuita da Geoapify; ela fica apenas na memória desta página.</p><label>Chave Geoapify para teste<input id="route-key" type="password" autocomplete="off" maxlength="150" placeholder="Chave autorizada para teste"></label></details></div>`}
 function routeControls(){return `<div class="route-controls"><button class="primary" id="route-calculate" type="button">Calcular entrega</button><p id="route-status" class="small muted" role="status">Calcule após conferir o endereço.</p><div id="route-result" class="small" hidden></div></div>`}
 function gpsAddress(results,cfg){
- const component=(r,t)=>r.address_components?.find(c=>c.types?.includes(t))?.long_name||'';
- const streetResult=(results||[]).find(r=>component(r,'route')&&component(r,'street_number'))||(results||[]).find(r=>component(r,'route'));
+ const streetResult=(results||[]).find(r=>r.street&&r.housenumber)||(results||[]).find(r=>r.street);
  if(!streetResult)return null;
- const city=component(streetResult,'locality')||component(streetResult,'administrative_area_level_2');
- const expected=(cfg.city||'Itajaí, SC, Brasil').split(',')[0].trim();
- const candidates=['sublocality_level_1','neighborhood','sublocality','sublocality_level_2'].map(t=>component(streetResult,t)).filter(Boolean);
- const region=regionNameKey(city)===regionNameKey(expected)?cfg.regions.find(r=>r.enabled&&candidates.some(n=>regionNameKey(n)===regionNameKey(r.name))):null;
- return {street:component(streetResult,'route').slice(0,100),number:component(streetResult,'street_number').slice(0,20),region:region?.id||'',neighborhood:candidates[0]||'',city,cityMatches:regionNameKey(city)===regionNameKey(expected)};
+ const city=geoCity(streetResult),matches=geoCityMatches(streetResult,cfg);
+ const candidates=['suburb','district','neighbourhood','neighborhood','quarter'].map(t=>streetResult[t]).filter(Boolean);
+ const region=matches?cfg.regions.find(r=>r.enabled&&candidates.some(n=>regionNameKey(n)===regionNameKey(r.name))):null;
+ return {street:String(streetResult.street).slice(0,100),number:String(streetResult.housenumber||'').slice(0,20),region:region?.id||'',neighborhood:String(candidates[0]||''),city,cityMatches:matches};
 }
 function bindLocationControls(){
  const cfg=deliveryConfig(currentStore),store=currentStore,active=()=>route().name==='cliente'&&currentStore===store&&checkoutMode==='entrega';
- $('gps-test-settings').hidden=mapsAuthorized;
+ $('gps-test-settings').hidden=false;
  $('route-gps').addEventListener('click',async()=>{
   if(!active()||routeBusy)return;
   if(!navigator.geolocation){$('gps-status').textContent='Localização indisponível. Preencha manualmente.';return}
-  const key=$('route-key').value.trim();
-  if(!mapsSdkPromise&&!/^[A-Za-z0-9_-]{20,150}$/.test(key)){$('gps-test-settings').open=true;$('gps-status').textContent='Para este teste, informe uma chave autorizada do Google Maps. Depois toque novamente em Usar localização.';return}
-  if(!confirm('Usar a localização do dispositivo e consultar o endereço no Google Maps? Teste apenas em um local público. Confira o endereço antes de confirmar.'))return;
+  const key=geoKeyForTest();
+  if(!validGeoKey(key)){$('gps-test-settings').open=true;$('gps-status').textContent='Para este teste, informe a chave gratuita da Geoapify. Depois toque novamente em Usar localização.';return}
+  if(!confirm('Usar a localização do dispositivo e enviar suas coordenadas à Geoapify para consultar o endereço? Teste apenas em um local público. Confira o endereço antes de confirmar.'))return;
   clearRouteQuote();updateCheckoutDelivery();const version=routeVersion;const stillActive=()=>active()&&version===routeVersion;
   const button=$('route-gps');button.disabled=true;routeBusy=true;$('gps-status').textContent='Solicitando permissão de localização…';
   try{
@@ -245,30 +248,53 @@ function bindLocationControls(){
    if(!Number.isFinite(position.coords.accuracy)||position.coords.accuracy>200){$('gps-status').textContent='Localização pouco precisa. Preencha manualmente ou tente novamente em local aberto.';return}
    const coords={lat:position.coords.latitude,lng:position.coords.longitude};
    $('gps-status').textContent='Buscando endereço…';
-   const maps=await loadMapsSdk(key);if(!stillActive())return;
-   const {Geocoder}=await maps.importLibrary('geocoding');if(!stillActive())return;
-   const response=await new Geocoder().geocode({location:coords});if(!stillActive())return;
+   const response=await geoRequest('geocode/reverse',{lat:coords.lat,lon:coords.lng,format:'json',lang:'pt',limit:1},key);if(!stillActive())return;
+   rememberGeoKey(key);
    const address=gpsAddress(response.results,cfg);if(!address){$('gps-status').textContent='Não encontramos uma rua confiável neste ponto. Informe o endereço manualmente.';return}
    checkoutStreet=address.street;checkoutNumber=address.number;checkoutAddress=address.region;checkoutComplement='';
    $('checkout-street').value=checkoutStreet;$('checkout-number').value=checkoutNumber;$('checkout-address').value=checkoutAddress;$('checkout-complement').value='';
    routeGps=address.region&&address.number?coords:null;
    $('gps-attribution').hidden=false;
-   $('gps-test-settings').hidden=mapsAuthorized;$('route-key').value=mapsAuthorized?'':key;
+   $('gps-test-settings').hidden=false;
    $('gps-status').textContent=!address.cityMatches?'Localização em '+(address.city||'cidade não identificada')+'. Verifique a área atendida e informe o endereço correto.':!address.region?'Bairro '+(address.neighborhood||'não identificado')+' não encontrado entre os atendidos. Selecione apenas o bairro correto, se disponível.':!address.number?'Rua e bairro encontrados. Confira e complete o número.':'Endereço preenchido. Confira rua, número e bairro antes de continuar.';
    updateCheckoutDelivery();
-  }catch(error){if(stillActive()){$('gps-status').textContent=error?.code===1?'Permissão de localização negada. Autorize nas configurações do navegador ou preencha manualmente.':error?.code===2||error?.code===3?'Não foi possível localizar o dispositivo. Tente novamente ou preencha manualmente.':'Não foi possível consultar o endereço no Google Maps. A chave pode não permitir geocodificação. Confira a configuração ou preencha manualmente.';$('gps-test-settings').open=true;}}
+  }catch(error){if(stillActive()){$('gps-status').textContent=error?.code===1?'Permissão de localização negada. Autorize nas configurações do navegador ou preencha manualmente.':error?.code===2||error?.code===3?'Não foi possível localizar o dispositivo. Tente novamente ou preencha manualmente.':geoError(error);$('gps-test-settings').open=true;}}
   finally{routeBusy=false;button.disabled=false;if(active())$('route-gps').disabled=false}
  });
 }
-function renderRouteResult(){const el=$('route-result');if(!el)return;const result=routeQuote;el.hidden=!result;el.innerHTML=result?`<p>Distância pelas ruas: <strong>${kmLabel(result.km)}</strong>${Number.isFinite(result.minutes)?' · '+ result.minutes +' min de trajeto estimado':''}</p><small translate="no" class="maps-attribution">Google Maps</small>`:''}
+function renderRouteResult(){const el=$('route-result');if(!el)return;const result=routeQuote;el.hidden=!result;el.innerHTML=result?`<p>Distância pelas ruas: <strong>${kmLabel(result.km)}</strong>${Number.isFinite(result.minutes)?' · '+ result.minutes +' min de trajeto estimado':''}</p><small class="maps-attribution"><a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small>`:''}
 function bindRouteControls(){
- const cfg=deliveryConfig(currentStore),active=()=>route().name==='cliente'&&currentStore===routeStore,routeStore=currentStore;
- $('route-calculate').addEventListener('click',async()=>{if(routeBusy||checkoutMode!=='entrega')return;if(!cfg.origin||!cfg.city){$('route-status').textContent='O restaurante precisa configurar origem e cidade.';return}if(!deliveryQuote(cfg,checkoutAddress).ok||!checkoutStreet.trim()||!checkoutNumber.trim()){ $('route-status').textContent='Selecione um bairro atendido e informe rua e número.';return}const signature=routeSignature(cfg);if(routeQuote&&routeQuote.signature===signature){$('route-status').textContent='O endereço já foi calculado. Altere o endereço para uma nova consulta.';return}const key=$('route-key').value.trim();if(!mapsSdkPromise&&!/^[A-Za-z0-9_-]{20,150}$/.test(key)){$('gps-test-settings').open=true;$('route-status').textContent='Informe a chave de teste acima e clique em Calcular entrega.';return}const destination=routeGps||[checkoutStreet.trim(),checkoutNumber.trim(),deliveryQuote(cfg,checkoutAddress).region,cfg.city].join(', '),version=routeVersion;routeBusy=true;$('route-calculate').disabled=true;$('route-status').textContent='Calculando uma única rota…';try{const maps=await loadMapsSdk(key);if(!active()||version!==routeVersion)return;$('route-key').value='';$('gps-test-settings').hidden=true;const {Route}=await maps.importLibrary('routes');if(!active()||version!==routeVersion)return;const response=await Route.computeRoutes({origin:cfg.origin,destination,travelMode:'DRIVING',routingPreference:'TRAFFIC_UNAWARE',fields:['distanceMeters','durationMillis']});if(!active()||version!==routeVersion||signature!==routeSignature(deliveryConfig(currentStore)))return;const r=response.routes?.[0];if(!r||!Number.isFinite(r.distanceMeters))throw new Error('Rota indisponível.');routeQuote={...calculateDistanceFee(cfg,r.distanceMeters),signature,km:r.distanceMeters/1000,minutes:Number.isFinite(r.durationMillis)?Math.max(1,Math.round(r.durationMillis/60000)):null};$('route-status').textContent=routeQuote.ok?'Frete calculado. Confira o endereço e o valor antes de confirmar.':routeQuote.message;updateCheckoutDelivery()}catch(e){if(active()&&version===routeVersion){$('route-status').textContent='Não foi possível calcular. Confira a chave, a conexão e o endereço. Nenhuma taxa automática foi aplicada.';updateCheckoutDelivery()}}finally{routeBusy=false;if(active())$('route-calculate').disabled=false}});
+ const cfg=deliveryConfig(currentStore),store=currentStore,active=()=>route().name==='cliente'&&currentStore===store&&checkoutMode==='entrega';
+ $('route-calculate').addEventListener('click',async()=>{
+  if(routeBusy||!active())return;
+  if(!cfg.origin||!cfg.city){$('route-status').textContent='O restaurante precisa configurar origem e cidade.';return}
+  const region=deliveryQuote(cfg,checkoutAddress);
+  if(!region.ok||!checkoutStreet.trim()||!checkoutNumber.trim()){$('route-status').textContent='Selecione um bairro atendido e informe rua e número.';return}
+  const signature=routeSignature(cfg);if(routeQuote&&routeQuote.signature===signature){$('route-status').textContent='O endereço já foi calculado. Altere o endereço para uma nova consulta.';return}
+  const key=geoKeyForTest();if(!validGeoKey(key)){$('gps-test-settings').open=true;$('route-status').textContent='Informe a chave Geoapify na configuração de teste acima.';return}
+  if(!confirm('Consultar o trajeto na Geoapify usando os endereços de teste? Use somente locais públicos.'))return;
+  const version=routeVersion,stillActive=()=>active()&&version===routeVersion&&signature===routeSignature(deliveryConfig(currentStore));
+  routeBusy=true;$('route-calculate').disabled=true;$('route-status').textContent='Consultando distância…';
+  try{
+   const originSignature=JSON.stringify([store,cfg.origin,cfg.city,key]);
+   let origin=geoOrigin?.signature===originSignature?geoOrigin.coords:null;
+   if(!origin){origin=await geoFind(cfg.origin+', '+cfg.city,cfg,key,true);if(!stillActive())return;geoOrigin={signature:originSignature,coords:origin}}
+   const destination=routeGps||await geoFind([checkoutStreet,checkoutNumber,region.region,cfg.city].join(', '),cfg,key,false);
+   if(!stillActive())return;
+   const response=await geoRequest('routing',{waypoints:origin.lat+','+origin.lng+'|'+destination.lat+','+destination.lng,mode:'drive',units:'metric'},key);if(!stillActive())return;
+   const result=response.features?.[0]?.properties;if(!result||!Number.isFinite(result.distance))throw new Error('Rota indisponível.');
+   rememberGeoKey(key);geoOrigin={signature:originSignature,coords:origin};
+   routeQuote={...calculateDistanceFee(cfg,result.distance),signature,km:result.distance/1000,minutes:Number.isFinite(result.time)?Math.max(1,Math.round(result.time/60)):null};
+   $('route-status').textContent=routeQuote.ok?'Frete calculado. Confira o endereço e o valor antes de confirmar.':routeQuote.message;
+   updateCheckoutDelivery();
+  }catch(e){if(stillActive()){$('route-status').textContent='Não foi possível calcular a rota. '+geoError(e)+' Nenhuma taxa automática foi aplicada.';updateCheckoutDelivery()}}
+  finally{routeBusy=false;if(active())$('route-calculate').disabled=false}
+ });
 }
 function checkoutQuote(){
  const cfg=deliveryConfig(currentStore),q=deliveryQuote(cfg,checkoutAddress);
  if(!q.ok)return q;
- if(cfg.type==='km'){if(!checkoutStreet.trim()||!checkoutNumber.trim())return {ok:false,message:'Informe rua e número para calcular a rota.'};if(!routeQuote||routeQuote.signature!==routeSignature(cfg))return {ok:false,message:'Calcule o frete pelo Google Maps.'};if(!routeQuote.ok)return {ok:false,message:routeQuote.message};return {ok:true,complete:true,address:[checkoutStreet.trim(),checkoutNumber.trim(),checkoutComplement.trim(),q.region,cfg.city].filter(Boolean).join(' — '),region:q.region,fee:routeQuote.fee,method:'km'};}
+ if(cfg.type==='km'){if(!checkoutStreet.trim()||!checkoutNumber.trim())return {ok:false,message:'Informe rua e número para calcular a rota.'};if(!routeQuote||routeQuote.signature!==routeSignature(cfg))return {ok:false,message:'Calcule o frete pelo Geoapify.'};if(!routeQuote.ok)return {ok:false,message:routeQuote.message};return {ok:true,complete:true,address:[checkoutStreet.trim(),checkoutNumber.trim(),checkoutComplement.trim(),q.region,cfg.city].filter(Boolean).join(' — '),region:q.region,fee:routeQuote.fee,method:'km'};}
  if(!checkoutStreet.trim()||!checkoutNumber.trim())return {...q,complete:false};
  return {...q,complete:true,address:[checkoutStreet.trim(),checkoutNumber.trim(),checkoutComplement.trim(),q.region].filter(Boolean).join(' — ')};
 }
