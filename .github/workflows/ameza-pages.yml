@@ -39,6 +39,14 @@ jobs:
               "window.AMEZA_GEOAPIFY_BROWSER_KEY = " + json.dumps(key) + ";\n",
               encoding="utf-8"
           )
+          page = Path("_site/demo.html")
+          html = page.read_text(encoding="utf-8")
+          marker = '<script defer src="geoapify-config.js?v=16"></script>'
+          if marker not in html:
+              raise SystemExit("Marcador Geoapify não encontrado")
+          # Chave de navegador com origem restrita: embutir no HTML gerado para evitar cache de arquivo vazio.
+          html = html.replace(marker, '<script>window.AMEZA_GEOAPIFY_BROWSER_KEY = ' + json.dumps(key) + ';</script>')
+          page.write_text(html, encoding="utf-8")
           print("Configuração Geoapify presente; chave não exibida.")
           PY
       - uses: actions/upload-pages-artifact@v4
