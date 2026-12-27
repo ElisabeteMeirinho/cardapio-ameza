@@ -31,12 +31,15 @@ jobs:
           import json, os, re
           from pathlib import Path
           key = os.environ.get("GEOAPIFY_BROWSER_KEY", "").strip()
-          if key and not re.fullmatch(r"[A-Za-z0-9_-]{20,150}", key):
+          if not key:
+              raise SystemExit("GEOAPIFY_BROWSER_KEY não configurada; publicação interrompida")
+          if not re.fullmatch(r"[A-Za-z0-9_-]{20,150}", key):
               raise SystemExit("Formato da chave Geoapify inválido")
           Path("_site/geoapify-config.js").write_text(
               "window.AMEZA_GEOAPIFY_BROWSER_KEY = " + json.dumps(key) + ";\n",
               encoding="utf-8"
           )
+          print("Configuração Geoapify presente; chave não exibida.")
           PY
       - uses: actions/upload-pages-artifact@v4
         with:
