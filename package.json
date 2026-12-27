@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-ameza \"node --test tests/firestore.test.mjs\"",
-    "check:js": "node --check menu-publico.js && node --check catalogo.js && node --check firebase-parcerias.js && node --check operacao.js"
+    "test": "firebase emulators:exec --only firestore --project demo-ameza \"node --test --test-concurrency=1 tests/firestore.test.mjs tests/orders-security.test.mjs\"",
+    "check:js": "node --check menu-publico.js && node --check catalogo.js && node --check firebase-parcerias.js && node --check operacao.js && node --check secure-orders.js && node --check secure-auth.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
