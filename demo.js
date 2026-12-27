@@ -199,7 +199,8 @@ function renderDelivery(){
 // Geoapify free-plan browser integration. Keep the restricted test key in memory only.
 let geoKey='',geoOrigin=null;
 const validGeoKey=k=>/^[A-Za-z0-9_-]{20,150}$/.test(k);
-function geoKeyForTest(){const entered=$('route-key')?.value.trim()||'';return validGeoKey(entered)?entered:geoKey}
+function configuredGeoKey(){const key=String(window.AMEZA_GEOAPIFY_BROWSER_KEY||'').trim();return validGeoKey(key)?key:''}
+function geoKeyForTest(){if(configuredGeoKey())return configuredGeoKey();const entered=$('route-key')?.value.trim()||'';return validGeoKey(entered)?entered:geoKey}
 function rememberGeoKey(key){if(geoKey!==key)geoOrigin=null;geoKey=key;$('route-key').value='';$('gps-test-settings').open=false}
 async function geoRequest(path,params,key){
  const url=new URL('https://api.geoapify.com/v1/'+path);
@@ -221,7 +222,7 @@ let routeQuote=null,routeBusy=false,routeVersion=0,routeGps=null;
 function clearRouteQuote(){routeQuote=null;routeGps=null;routeVersion++;const status=$('route-status');if(status)status.textContent='Endereço ou localização alterado. Calcule para obter o frete.';const gps=$('gps-status');if(gps)gps.textContent='Confira o endereço ou use sua localização.'}
 function routeSignature(cfg){return JSON.stringify([currentStore,cfg.origin,cfg.city,cfg.rate,cfg.minimum,cfg.maxKm,checkoutAddress,checkoutStreet.trim(),checkoutNumber.trim(),checkoutComplement.trim()])}
 function calculateDistanceFee(cfg,meters){if(!Number.isFinite(meters)||meters<0)return {ok:false,message:'Distância inválida.'};const km=meters/1000;if(km>cfg.maxKm)return {ok:false,message:'Endereço fora do limite de entrega.'};return {ok:true,fee:Math.round(Math.max(cfg.minimum,km*cfg.rate)*100)/100}}
-function locationControls(){return `<div class="location-controls"><button class="secondary" id="route-gps" type="button">Usar localização do dispositivo</button><p id="gps-status" class="small muted" role="status">Preencha o endereço automaticamente ou informe manualmente.</p><small id="gps-attribution" class="maps-attribution" hidden><a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><details id="gps-test-settings"><summary>Configuração técnica de teste</summary><p class="small muted">Somente para homologação em locais públicos. Cole a chave gratuita da Geoapify; ela fica apenas na memória desta página.</p><label>Chave Geoapify para teste<input id="route-key" type="password" autocomplete="off" maxlength="150" placeholder="Chave autorizada para teste"></label></details></div>`}
+function locationControls(){return `<div class="location-controls"><button class="secondary" id="route-gps" type="button">Usar localização do dispositivo</button><p id="gps-status" class="small muted" role="status">Preencha o endereço automaticamente ou informe manualmente.</p><small id="gps-attribution" class="maps-attribution" hidden><a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></small><details id="gps-test-settings"${configuredGeoKey()?' hidden':''}><summary>Configuração técnica de teste</summary><p class="small muted">Somente para homologação em locais públicos. Cole a chave gratuita da Geoapify; ela fica apenas na memória desta página.</p><label>Chave Geoapify para teste<input id="route-key" type="password" autocomplete="off" maxlength="150" placeholder="Chave autorizada para teste"></label></details></div>`}
 function routeControls(){return `<div class="route-controls"><button class="primary" id="route-calculate" type="button">Calcular entrega</button><p id="route-status" class="small muted" role="status">Calcule após conferir o endereço.</p><div id="route-result" class="small" hidden></div></div>`}
 function gpsAddress(results,cfg){
  const streetResult=(results||[]).find(r=>r.street&&r.housenumber)||(results||[]).find(r=>r.street);
@@ -233,7 +234,7 @@ function gpsAddress(results,cfg){
 }
 function bindLocationControls(){
  const cfg=deliveryConfig(currentStore),store=currentStore,active=()=>route().name==='cliente'&&currentStore===store&&checkoutMode==='entrega';
- $('gps-test-settings').hidden=false;
+ $('gps-test-settings').hidden=!!configuredGeoKey();
  $('route-gps').addEventListener('click',async()=>{
   if(!active()||routeBusy)return;
   if(!navigator.geolocation){$('gps-status').textContent='Localização indisponível. Preencha manualmente.';return}
@@ -255,7 +256,7 @@ function bindLocationControls(){
    $('checkout-street').value=checkoutStreet;$('checkout-number').value=checkoutNumber;$('checkout-address').value=checkoutAddress;$('checkout-complement').value='';
    routeGps=address.region&&address.number?coords:null;
    $('gps-attribution').hidden=false;
-   $('gps-test-settings').hidden=false;
+   $('gps-test-settings').hidden=!!configuredGeoKey();
    $('gps-status').textContent=!address.cityMatches?'Localização em '+(address.city||'cidade não identificada')+'. Verifique a área atendida e informe o endereço correto.':!address.region?'Bairro '+(address.neighborhood||'não identificado')+' não encontrado entre os atendidos. Selecione apenas o bairro correto, se disponível.':!address.number?'Rua e bairro encontrados. Confira e complete o número.':'Endereço preenchido. Confira rua, número e bairro antes de continuar.';
    updateCheckoutDelivery();
   }catch(error){if(stillActive()){$('gps-status').textContent=error?.code===1?'Permissão de localização negada. Autorize nas configurações do navegador ou preencha manualmente.':error?.code===2||error?.code===3?'Não foi possível localizar o dispositivo. Tente novamente ou preencha manualmente.':geoError(error);$('gps-test-settings').open=true;}}
