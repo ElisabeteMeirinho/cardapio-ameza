@@ -1,0 +1,45 @@
+name: Publicar AMEZA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: ameza-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Preparar site e chave de navegador
+        env:
+          GEOAPIFY_BROWSER_KEY: ${{ secrets.GEOAPIFY_BROWSER_KEY }}
+        run: |
+          mkdir -p _site
+          git archive HEAD | tar -x -C _site
+          rm -rf _site/.github
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          key = os.environ.get("GEOAPIFY_BROWSER_KEY", "").strip()
+          if key and not re.fullmatch(r"[A-Za-z0-9_-]{20,150}", key):
+              raise SystemExit("Formato da chave Geoapify inválido")
+          Path("_site/geoapify-config.js").write_text(
+              "window.AMEZA_GEOAPIFY_BROWSER_KEY = " + json.dumps(key) + ";\n",
+              encoding="utf-8"
+          )
+          PY
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
