@@ -1,6 +1,7 @@
+import {watchRestaurantOrders,confirmOrder,advanceOrder} from './secure-orders.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, query, where, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import { getAuth, connectAuthEmulator, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import { getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, query, where, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -8,6 +9,7 @@ const money = (value) => Number(value || 0).toLocaleString('pt-BR', { style: 'cu
 const config = window.AMEZA_FIREBASE_CONFIG;
 let auth, db, user = null, partner = null, products = [];
 let publicShareContent = null;
+let unsubscribeOrders, orderSession=0;
 
 function notify(message, isError = false) {
   const node = $('notice');
@@ -40,6 +42,7 @@ if (!config?.apiKey || config.apiKey.startsWith('PREENCHA_') || !config?.project
 const app = initializeApp(config);
 auth = getAuth(app);
 db = getFirestore(app);
+if(window.AMEZA_LOCAL_EMULATOR){connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});connectFirestoreEmulator(db,"127.0.0.1",8080);}
 
 $('signin').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -57,6 +60,10 @@ $('signin').addEventListener('submit', async (event) => {
 $('signout').addEventListener('click', () => signOut(auth));
 
 onAuthStateChanged(auth, async (currentUser) => {
+  const currentSession=++orderSession;
+  unsubscribeOrders?.();unsubscribeOrders=null;
+  $("restaurant-orders")?.replaceChildren();
+  partner=null;
   user = currentUser;
   publicShareContent = null;
   if (!user) {
@@ -88,7 +95,9 @@ onAuthStateChanged(auth, async (currentUser) => {
       notify(`Sua solicitação está com status “${partner.status}”. O painel é liberado após aprovação.`, true);
       return;
     }
+    if(currentSession!==orderSession)return;
     show('workspace', true);
+    unsubscribeOrders=watchRestaurantOrders(db,currentUser,rows=>{if(currentSession===orderSession)renderRestaurantOrders(rows,currentUser)},err=>{if(currentSession===orderSession){$('restaurant-orders').replaceChildren();$('orders-note').textContent=failMessage(err)}});
     setupPublicLink();
     await refreshProducts();
   } catch (error) {
@@ -253,3 +262,24 @@ $('products').addEventListener('click', async (event) => {
     button.disabled = false;
   }
 });
+
+function renderRestaurantOrders(rows,currentUser){
+ const box=$('restaurant-orders');box.replaceChildren();$('orders-note').textContent=rows.length+' pedido(s)';
+ const statusNames={novo:'Novo',confirmado:'Confirmado',preparo:'Em preparo',pronto:'Pronto para retirada',entrega:'Saiu para entrega',concluido:'Concluído',cancelado:'Cancelado'};
+ const labels={confirmado:'Confirmar',preparo:'Iniciar preparo',pronto:'Pronto para retirada',entrega:'Saiu para entrega',concluido:'Concluir',cancelado:'Cancelar'};
+ for(const o of rows){
+  const a=document.createElement('article');a.className='order-card';
+  const h=document.createElement('h3');h.textContent='Pedido '+o.id.slice(-6)+' · '+(statusNames[o.status]||o.status);a.append(h);
+  const add=t=>{const p=document.createElement('p');p.textContent=t;a.append(p)};
+  add(o.customerName+' · '+o.mode);for(const i of o.items)add(i.quantity+'× '+i.name+(i.note?' — '+i.note:''));
+  if(o.note)add('Observação: '+o.note);
+  if(o.address)add([o.address.street,o.address.number,o.address.neighborhood,o.address.city,o.address.state,o.address.complement].filter(Boolean).join(', '));
+  add('Subtotal: '+money(o.subtotalCents/100)+(o.totalCents==null?' · frete a confirmar':' · Total: '+money(o.totalCents/100)));
+  const steps={novo:['confirmado','cancelado'],confirmado:['preparo','cancelado'],preparo:[o.mode==='entrega'?'entrega':'pronto','cancelado'],pronto:['concluido'],entrega:['concluido']}[o.status]||[];
+  let fee;if(o.status==='novo'&&o.mode==='entrega'){const lab=document.createElement('label');lab.textContent='Frete (R$)';fee=document.createElement('input');fee.type='number';fee.min=0;fee.max=1000;fee.step='0.01';fee.value='0';lab.append(fee);a.append(lab)}
+  for(const step of steps){const b=document.createElement('button');b.textContent=labels[step];b.onclick=async()=>{b.disabled=true;try{if(currentUser!==auth.currentUser)throw Error('Sessão alterada.');if(step==='confirmado'){if(fee&&!fee.checkValidity())throw Error('Frete inválido');await confirmOrder(db,currentUser,o.id,fee?Math.round(Number(fee.value)*100):0)}else await advanceOrder(db,currentUser,o.id,step)}catch(e){$('orders-note').textContent=failMessage(e)}finally{b.disabled=false}};a.append(b)}
+  if(o.whatsappOptIn&&/^55[1-9][0-9]{9,10}$/.test(o.customerPhone||'')){
+    const link=document.createElement('a');link.className='btn secondary';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Enviar status pelo WhatsApp';link.href='https://wa.me/'+o.customerPhone+'?text='+encodeURIComponent('Olá! Seu pedido '+o.id.slice(-6)+' está: '+(statusNames[o.status]||o.status)+'.');a.append(link);
+  }box.append(a);
+ }
+}
