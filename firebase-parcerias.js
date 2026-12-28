@@ -1,8 +1,8 @@
 // Autenticacao e solicitacoes reais, com dados compartilhados no Firestore.
 // IMPORTANTE: a seguranca depende das regras publicadas em firestore.rules.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
-import { getFirestore, doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import { getAuth, connectAuthEmulator, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import { getFirestore, connectFirestoreEmulator, doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 const $=id=>document.getElementById(id);
 const page=document.body.dataset.page;
 const cfg=window.AMEZA_FIREBASE_CONFIG||{};
@@ -21,6 +21,7 @@ function setFirebaseStatus(text,isError=false){
 function failure(e){const k=e?.code||'';return ({'auth/email-already-in-use':'Este e-mail já está cadastrado.','auth/invalid-email':'E-mail inválido.','auth/invalid-credential':'E-mail ou senha incorretos.','auth/weak-password':'Senha muito fraca.','auth/unauthorized-domain':'Domínio não autorizado no Firebase Authentication.','auth/network-request-failed':'Falha de rede ao acessar o Firebase. Verifique sua conexão.','auth/operation-not-allowed':'O login por e-mail e senha ainda não está ativado no Firebase Authentication.','auth/too-many-requests':'Muitas tentativas. Aguarde um pouco e tente novamente.','permission-denied':'Permissão negada. Confira as regras do Firestore e a confirmação do e-mail.','unavailable':'O Firestore está indisponível no momento. Tente novamente.','failed-precondition':'O Firestore precisa de uma configuração adicional no Console Firebase.'})[k]||e.message||'Erro desconhecido';}
 if(!configured){show('setup',true);show('auth-forms',false);show('admin-login',false);setFirebaseStatus('Configuração pendente: o projeto Firebase exclusivo da AMEZA ainda não foi configurado.',true);throw new Error('Firebase da AMEZA ainda não configurado.');}
 const app=initializeApp(cfg), auth=getAuth(app),db=getFirestore(app);
+if(window.AMEZA_LOCAL_EMULATOR){connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});connectFirestoreEmulator(db,"127.0.0.1",8080);}
 let user=null, rows=[];
 $('signin')?.addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await signInWithEmailAndPassword(auth,$('si-email').value.trim(),$('si-password').value);msg('auth-note','Login realizado.');}catch(err){msg('auth-note',failure(err),true)}finally{b.disabled=false;}});
 $('signup')?.addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const r=await createUserWithEmailAndPassword(auth,$('su-email').value.trim(),$('su-password').value);await sendEmailVerification(r.user);msg('auth-note','Conta criada. Confira o e-mail de verificacao, confirme e depois saia e entre novamente.');}catch(err){msg('auth-note',failure(err),true)}finally{b.disabled=false;}});
@@ -54,6 +55,7 @@ $('application-form')?.addEventListener('submit',async e=>{
  }catch(err){msg('request-note',failure(err),true)}finally{b.disabled=false;}
 });
 async function admin(){
+ $('metrics-grid')?.replaceChildren();
  if(!user){show('admin-login',true);show('dashboard',false);return;}
  await user.reload();await user.getIdToken(true);
  if(!user.emailVerified){show('admin-login',true);show('dashboard',false);msg('auth-note','Confirme o e-mail da sua conta antes de entrar.',true);return;}
@@ -63,6 +65,7 @@ async function admin(){
  const snapshot=await getDocs(collection(db,'partnerApplications'));
  rows=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
  render();
+ await refreshMetrics();
 }
 function render(){
  const selection=$('status-filter').value;
@@ -106,3 +109,20 @@ $('companies')?.addEventListener('click',async e=>{
   msg('admin-note',status==='approved'?'Parceiro aprovado. O perfil público foi ativado; o restaurante já pode cadastrar e publicar pratos.':'Decisão registrada. Perfil público desativado e pratos publicados ocultados.');await admin();
  }catch(err){msg('admin-note',failure(err),true)}finally{button.disabled=false;}
 });
+
+async function refreshMetrics(){
+ const box=$('metrics-grid'),status=$('metrics-status');if(!box||!status)return;
+ box.replaceChildren();status.textContent='Consultando indicadores…';
+ const current=user;
+ try{
+  const snapshot=await getDoc(doc(db,'platformMetrics','overview'));
+  if(current!==user)return;
+  if(!snapshot.exists()){status.textContent='Ainda não foi gerado um resumo do banco de homologação.';return;}
+  const d=snapshot.data(),money=n=>Number(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  for(const [label,value] of [['Restaurantes cadastrados',d.restaurantsTotal],['Restaurantes ativos',d.restaurantsActive],['Restaurantes pendentes',d.restaurantsPending],['Clientes cadastrados',d.customersTotal],['Pedidos no total',d.ordersTotal],['Pedidos concluídos',d.ordersCompleted],['Pedidos cancelados',d.ordersCancelled],['Pedidos em andamento',d.ordersOpen],['Volume de pedidos concluídos',money(d.completedTotalCents)],['Ticket médio concluído',money(d.averageCompletedCents)]]){
+   const tile=document.createElement('article');tile.className='metric-tile';const cap=document.createElement('span');cap.textContent=label;const num=document.createElement('strong');num.textContent=value??'—';tile.append(cap,num);box.append(tile);
+  }
+  status.textContent='Resumo atualizado em '+(d.generatedAt?.toDate?.().toLocaleString('pt-BR')||'data indisponível')+'.';
+ }catch(e){if(current===user)status.textContent='Não foi possível consultar o resumo autorizado.';}
+}
+$('metrics-reload')?.addEventListener('click',refreshMetrics);
