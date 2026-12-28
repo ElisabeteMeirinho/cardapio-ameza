@@ -67,12 +67,13 @@ if (!productsBox) {
 } else {
   productsBox.innerHTML = '<p class="muted">Carregando pratos…</p>';
   try {
-    const [{ initializeApp }, { getFirestore, collection, doc, getDoc, getDocs, query, where }] = await Promise.all([
+    const [{ initializeApp }, { getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, query, where }] = await Promise.all([
       import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
       import('https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js')
     ]);
     const app = initializeApp(config, 'ameza-menu-public');
     const db = getFirestore(app);
+    if(window.AMEZA_LOCAL_EMULATOR) connectFirestoreEmulator(db,"127.0.0.1",8080);
     const restaurantSnapshot = await getDoc(doc(db, 'publicRestaurants', storeId));
     if (!restaurantSnapshot.exists() || restaurantSnapshot.data().active !== true) {
       throw new Error('Este estabelecimento não possui cardápio publicado no momento.');
@@ -92,6 +93,7 @@ if (!productsBox) {
     products = result.docs.map((item) => ({ id: item.id, ...item.data() }))
       .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
     menuLoaded = true;
+    const orderLink=$("customer-order-link");if(orderLink){orderLink.hidden=false;orderLink.href="cliente.html?loja="+encodeURIComponent(storeId);}
     render();
   } catch (error) {
     console.error('AMEZA: falha ao carregar o cardápio.', error);
