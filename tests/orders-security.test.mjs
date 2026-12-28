@@ -31,8 +31,8 @@ beforeEach(async()=>{
   b.set(r(db,'b1'),order('c2','b'));
   b.set(r(db,'g1'),order('g1','a'));
   b.set(r(db,'s1'),order('c2','suspended'));
-  b.set(doc(db,'customerProfiles/c1'),{name:'Cliente Um',phone:'',updatedAt:new Date()});
-  b.set(doc(db,'customerProfiles/c2'),{name:'Cliente Dois',phone:'',updatedAt:new Date()});
+  b.set(doc(db,'customerProfiles/c1'),{name:'Cliente Um',phone:'5547900000000',testAcknowledged:true,createdAt:new Date(),updatedAt:new Date()});
+  b.set(doc(db,'customerProfiles/c2'),{name:'Cliente Dois',phone:'5547900000000',testAcknowledged:true,createdAt:new Date(),updatedAt:new Date()});
   b.set(doc(db,'customerProfiles/c1/addresses/home'),addr);
   b.set(doc(db,'customerProfiles/c2/addresses/home'),addr);
   await b.commit();
@@ -70,13 +70,14 @@ test('administrador comum não lê dados privados de pedidos sem mecanismo de su
  await assertFails(getDocs(collection(auth('admin'),'orders')));
  await assertFails(updateDoc(r(auth('admin'),'a1'),confirm()));
 });
-test('login anônimo vinculado ao UID consegue criar e ler próprio pedido, sem acessar outro visitante',async()=>{
- await assertSucceeds(setDoc(r(guest('g2'),'guest-new'),order('g2')));
- await assertSucceeds(getDoc(r(guest('g1'),'g1')));
- assert.equal((await ownQuery(guest('g1'),'customerUid','g1')).size,1);
- await assertFails(getDoc(r(guest('g2'),'g1')));
- await assertFails(getDoc(r(guest('g1'),'a1')));
- await assertFails(setDoc(r(guest('g2'),'spoof'),order('g1')));
+test('visitante e conta sem cadastro não podem criar pedidos, mesmo com token autenticado',async()=>{
+ await assertFails(setDoc(r(guest('g2'),'guest-new'),order('g2')));
+ await assertFails(getDoc(r(guest('g1'),'g1')));
+ await assertFails(setDoc(r(auth('unregistered'),'no-profile'),order('unregistered')));
+ await assertFails(setDoc(doc(guest('g2'),'customerProfiles/g2'),{name:'Visitante',phone:'5547900000000',testAcknowledged:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+ const c=auth('new-client');
+ await assertSucceeds(setDoc(doc(c,'customerProfiles/new-client'),{name:'Novo cliente',phone:'5547900000000',testAcknowledged:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+ await assertSucceeds(setDoc(r(c,'registered'),order('new-client')));
 });
 test('nega preço, subtotal, frete ou status forjados no pedido inicial',async()=>{
  const db=auth('c1');
@@ -182,4 +183,27 @@ test('adaptador de pedidos: envio, acompanhamento em tempo real e isolamento ent
  await assertFails(advanceOrder(other,{uid:'c2'},id,'entrega'));
  const aid=await saveCustomerAddress(c,{uid:'c1'},addr);
  await assertFails(getDoc(doc(other,'customerProfiles/c1/addresses',aid)));
+});
+
+test('indicadores reais do banco ficam disponíveis apenas ao admin, sem dados pessoais e sem aceitar escritas do navegador',async()=>{
+ const {refreshMetrics}=await import('../scripts/refresh-metrics.mjs');
+ await env.withSecurityRulesDisabled(async c=>{
+  const db=c.firestore();await updateDoc(r(db,'a1'),{status:'concluido',totalCents:6480});
+  await updateDoc(r(db,'a2'),{status:'cancelado'});await refreshMetrics(db);
+ });
+ const admin=auth('admin'),d=(await getDoc(doc(admin,'platformMetrics/overview'))).data();
+ assert.equal(d.restaurantsTotal,3);assert.equal(d.restaurantsActive,2);assert.equal(d.customersTotal,2);
+ assert.equal(d.ordersTotal,5);assert.equal(d.ordersCompleted,1);assert.equal(d.ordersCancelled,1);assert.equal(d.ordersOpen,3);
+ assert.equal(d.completedTotalCents,6480);assert.equal(d.averageCompletedCents,6480);
+ assert.ok(!Object.hasOwn(d,'customerPhone')&&!Object.hasOwn(d,'address'));
+ for(const db of [auth('a'),auth('c1'),visitor(),guest('g1')])await assertFails(getDoc(doc(db,'platformMetrics/overview')));
+ for(const db of [admin,auth('a'),auth('c1')])await assertFails(setDoc(doc(db,'platformMetrics/overview'),{ordersTotal:100000}));
+ await assertFails(getDoc(r(admin,'a1')));
+});
+test('cadastro exige telefone, confirmação de teste e data de criação imutável',async()=>{
+ const db=auth('new-client'),ref=doc(db,'customerProfiles/new-client');
+ const profile={name:'Cliente fictício',phone:'5547900000000',testAcknowledged:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+ await assertFails(setDoc(ref,{...profile,phone:''}));await assertFails(setDoc(ref,{...profile,testAcknowledged:false}));
+ await assertSucceeds(setDoc(ref,profile));await assertFails(updateDoc(ref,{createdAt:serverTimestamp(),updatedAt:serverTimestamp()}));
+ await assertFails(deleteDoc(ref));
 });
