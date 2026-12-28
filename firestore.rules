@@ -131,9 +131,9 @@ service cloud.firestore {
       allow delete: if isAdmin() || (verified() && resource.data.merchantUid == request.auth.uid);
     }
 
-    // Homologação de pedidos: identidade validada pelo Firebase, inclusive visitante anônimo.
+    // Homologação: pedidos exigem conta verificada e cadastro de consumidor.
     function orderCustomer() {
-      return signedIn() && (verified() || request.auth.token.firebase.sign_in_provider == 'anonymous');
+      return verified();
     }
     function ownsOrder(d) {
       return orderCustomer() && d.customerUid == request.auth.uid;
@@ -218,7 +218,7 @@ service cloud.firestore {
       // Administrador não recebe acesso automático a endereços/telefones de consumidores.
       // Para suporte, definir posteriormente autorização específica e trilha de auditoria.
       allow get, list: if ownsOrder(resource.data) || managesOrder(resource.data);
-      allow create: if orderCustomer() && validNewOrder(request.resource.data);
+      allow create: if orderCustomer() && exists(/databases/$(database)/documents/customerProfiles/$(request.auth.uid)) && validNewOrder(request.resource.data);
       allow update: if (ownsOrder(resource.data)
           && resource.data.status == 'novo' && request.resource.data.status == 'cancelado'
           && request.resource.data.updatedAt == request.time
@@ -229,19 +229,29 @@ service cloud.firestore {
     match /customerProfiles/{uid} {
       allow get: if verified() && request.auth.uid == uid;
       allow list: if false;
-      allow create, update: if verified() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name','phone','updatedAt'])
-        && request.resource.data.keys().hasAll(['name','phone','updatedAt'])
-        && boundedText(request.resource.data.name,2,100)
-        && request.resource.data.phone is string
-        && (request.resource.data.phone == '' || request.resource.data.phone.matches('^55[1-9][0-9]{9,10}$'))
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if verified() && request.auth.uid == uid;
+      function validProfile(d) {
+        return d.keys().hasOnly(['name','phone','createdAt','updatedAt','testAcknowledged'])
+          && boundedText(d.name,2,100)
+          && d.phone is string && d.phone.matches('^55[1-9][0-9]{9,10}$')
+          && d.testAcknowledged == true && d.updatedAt == request.time;
+      }
+      allow create: if verified() && request.auth.uid == uid
+        && validProfile(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if verified() && request.auth.uid == uid
+        && validProfile(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      // Remoção de conta deve ser tratada por um fluxo autorizado de privacidade.
+      allow delete: if false;
       match /addresses/{addressId} {
         allow get, list: if verified() && request.auth.uid == uid;
         allow create, update: if verified() && request.auth.uid == uid && validAddress(request.resource.data);
         allow delete: if verified() && request.auth.uid == uid;
       }
+    }
+
+    // Somente o processo confiável de agregação escreve; nenhum cliente, nem admin do site.
+    match /platformMetrics/{id} {
+      allow get: if isAdmin() && id == 'overview';
+      allow list, create, update, delete: if false;
     }
 
     // Nega qualquer outra colecao do projeto.
