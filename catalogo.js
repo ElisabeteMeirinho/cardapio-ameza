@@ -52,12 +52,13 @@ if (!list) {
   let loadTimedOut = false;
   try {
     const loadCatalog = (async () => {
-      const [{ initializeApp }, { getFirestore, collection, getDocs, query, where }] = await Promise.all([
+      const [{ initializeApp }, { getFirestore, connectFirestoreEmulator, collection, getDocs, query, where }] = await Promise.all([
         import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
         import('https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js')
       ]);
       const app = initializeApp(config, 'ameza-public-directory');
       const db = getFirestore(app);
+    if(window.AMEZA_LOCAL_EMULATOR) connectFirestoreEmulator(db,"127.0.0.1",8080);
       const snapshot = await getDocs(query(collection(db, 'publicRestaurants'), where('active', '==', true)));
       if (loadTimedOut) return;
       restaurants = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
