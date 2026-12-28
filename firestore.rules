@@ -4,6 +4,9 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
     function isAdmin() { return verified() && exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid)) && get(/databases/$(database)/documents/platformAdmins/$(request.auth.uid)).data.enabled == true; }
+    function legalFieldsPresent(data) { return data.keys().hasAll(['termsVersion','privacyVersion','legalAcceptedAt']); }
+    function currentLegal(data) { return legalFieldsPresent(data) && data.termsVersion == '2026-12-22-piloto-v1' && data.privacyVersion == '2026-12-22-piloto-v1' && data.legalAcceptedAt is timestamp; }
+    function newLegal(data) { return currentLegal(data) && data.legalAcceptedAt == request.time; }
     function allowedPlan(p) { return p in ['base','reduced','free']; }
     function allowedStatus(s) { return s in ['pending','approved','rejected','suspended']; }
 
@@ -17,8 +20,8 @@ service cloud.firestore {
       allow get: if isAdmin() || (verified() && request.auth.uid == uid);
       allow list: if isAdmin();
       allow create: if verified() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['ownerUid','ownerEmail','businessName','cnpj','contactName','whatsapp','milkFree','lactoseFree','glutenFree','adaptation','evidence','status','benefit','adminNote','createdAt'])
-        && request.resource.data.keys().hasAll(['ownerUid','ownerEmail','businessName','cnpj','contactName','whatsapp','milkFree','lactoseFree','glutenFree','adaptation','evidence','status','benefit','adminNote','createdAt'])
+        && request.resource.data.keys().hasOnly(['ownerUid','ownerEmail','businessName','cnpj','contactName','whatsapp','milkFree','lactoseFree','glutenFree','adaptation','evidence','status','benefit','adminNote','createdAt','termsVersion','privacyVersion','legalAcceptedAt'])
+        && request.resource.data.keys().hasAll(['ownerUid','ownerEmail','businessName','cnpj','contactName','whatsapp','milkFree','lactoseFree','glutenFree','adaptation','evidence','status','benefit','adminNote','createdAt','termsVersion','privacyVersion','legalAcceptedAt'])
         && request.resource.data.ownerUid == uid
         && request.resource.data.ownerEmail == request.auth.token.email
         && request.resource.data.businessName is string && request.resource.data.businessName.size() > 1 && request.resource.data.businessName.size() <= 120
@@ -32,11 +35,18 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.benefit == 'base'
         && request.resource.data.adminNote == ''
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && newLegal(request.resource.data);
+      // Aceite de cadastro anterior: somente o titular, uma vez, sem mudar outros dados.
+      allow update: if verified() && request.auth.uid == uid
+        && !resource.data.keys().hasAny(['termsVersion','privacyVersion','legalAcceptedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['termsVersion','privacyVersion','legalAcceptedAt'])
+        && newLegal(request.resource.data);
       // Empresa nunca pode atualizar seu proprio registro, nem aprovacao, beneficio ou dados da parceria.
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','benefit','adminNote','reviewedBy','reviewedAt'])
         && allowedStatus(request.resource.data.status)
+        && (request.resource.data.status != 'approved' || currentLegal(request.resource.data))
         && allowedPlan(request.resource.data.benefit)
         && request.resource.data.adminNote is string && request.resource.data.adminNote.size() <= 1000
         && request.resource.data.reviewedBy == request.auth.uid

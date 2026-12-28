@@ -18,5 +18,16 @@ button.secondary{background:#efe7d9;color:var(--green)}button.danger{background:
 .company{padding:17px 0;border-bottom:1px solid var(--line)}.company:last-child{border:0}.company h3{margin:0 0 7px;font:700 22px Georgia,serif}.company p{margin:6px 0}
 .actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}.topline{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .empty{color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:12px}
+/* Documentos do piloto e aceite */
+.legal-consent{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:18px 0;min-width:0}
+.legal-consent legend{font-size:15px;font-weight:700;padding:0 7px}
+.legal-consent p{margin:6px 0 12px}
+.legal-consent input[type=checkbox]{margin-top:4px;flex-shrink:0}
+.legal-consent a,.legal-document a{color:var(--green);text-underline-offset:3px;font-weight:700;overflow-wrap:anywhere}
+.legal-document{max-width:850px;margin-left:auto;margin-right:auto}
+.legal-document h2{margin:26px 0 8px;font-size:22px}
+.legal-document h2:first-of-type{margin-top:12px}
+.legal-document p,.legal-document li{line-height:1.65}
+.legal-document li+li{margin-top:5px}
 footer{max-width:1100px;margin:30px auto;padding:18px 20px;color:var(--muted);font-size:12px}
 @media(max-width:730px){.grid{grid-template-columns:1fr}.hero{padding:24px}.panel{padding:18px}}

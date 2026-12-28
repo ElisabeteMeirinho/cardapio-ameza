@@ -5,7 +5,8 @@
 - [ ] `config.js` preenchido com os dados do app Web correto.
 - [ ] Authentication e-mail/senha ativado.
 - [ ] Domínio de hospedagem autorizado no Firebase.
-- [ ] Regras do Firestore revisadas e publicadas no projeto correto.
+- [x] Regras de isolamento e suspensão publicadas no projeto correto em 22/12/2026 (versão anterior à inclusão do aceite).
+- [ ] Após revisão documental, publicar as regras de aceite e verificar fluxo.
 - [ ] Conta administradora cadastrada manualmente em `platformAdmins`.
 
 ## Testes de regressão em ambiente local
@@ -30,8 +31,9 @@
 - [ ] Suspensão retira o restaurante e os pratos do catálogo.
 
 ## Antes do piloto real
-- [ ] Política de privacidade e retenção revisadas.
+- [ ] Política de privacidade, termos e retenção aprovados; consultar OPERACAO-PILOTO-LEGAL.md.
+- [ ] Aceite obrigatório e versão/data registrados no teste fictício.
 - [ ] Contatos publicados conferidos com os restaurantes.
 - [ ] Declarações de ingredientes, alergênicos e contato cruzado revisadas.
 - [ ] Nenhuma informação é apresentada como certificação sanitária.
-- [ ] Cobrança manual e condições comerciais explicadas fora da plataforma.
+- [ ] Piloto gratuito por 30 dias, sem cobrança ou conversão automática. Oferta paga somente após regularização e novo aceite.
