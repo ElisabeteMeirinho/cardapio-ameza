@@ -11,7 +11,7 @@ if(!cfg?.projectId||cfg.projectId.startsWith('PREENCHA_')){note('O Firebase excl
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 if(window.AMEZA_LOCAL_EMULATOR){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
 let user,profile,unsubscribe,revision=0,products=[],addresses=[],cart=new Map(),storeId=new URLSearchParams(location.search).get('loja');
-function reset(){unsubscribe?.();unsubscribe=null;profile=null;products=[];addresses=[];cart.clear();$('orders').replaceChildren();$('cart').replaceChildren();$('profile-form').reset();$('order-form').reset();show('address-fields',false);for(const id of ['login','verify','profile','checkout','history','logout'])show(id,false);}
+function reset(){unsubscribe?.();unsubscribe=null;profile=null;products=[];addresses=[];cart.clear();$('orders').replaceChildren();$('cart').replaceChildren();$('profile-form').reset();$('order-form').reset();$('saved-address').replaceChildren(new Option('Novo endereço',''));show('address-fields',false);for(const id of ['login','verify','profile','checkout','history','logout'])show(id,false);}
 function error(e){note(e?.code==='permission-denied'?'Acesso negado ou cadastro incompleto. Verifique sua conta.':e?.message||'Não foi possível concluir.');}
 function buttonTask(btn,fn){btn.disabled=true;return Promise.resolve().then(fn).catch(error).finally(()=>btn.disabled=false)}
 async function sync(current){
