@@ -22,7 +22,7 @@ export async function submitOrder(db,user,{merchantUid,items,mode,address=null,c
     const subtotalCents=lines.reduce((sum,i)=>sum+i.quantity*i.unitPriceCents,0);
     tx.set(target,{customerUid,merchantUid,items:lines,subtotalCents,deliveryFeeCents:null,totalCents:null,mode,
       address:mode==='retirada'?null:address,customerName:String(customerName??'').trim(),
-      customerPhone:String(customerPhone??'').replace(/\D/g,''),whatsappOptIn:whatsappOptIn===true,note:String(note??'').trim(),
+      customerPhone:normalizePhone(customerPhone),whatsappOptIn:whatsappOptIn===true,note:String(note??'').trim(),
       status:'novo',createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
   });
   return target.id;
@@ -60,7 +60,18 @@ export async function advanceOrder(db,user,id,status){
   await updateDoc(doc(db,'orders',id),{status,updatedAt:serverTimestamp()});
 }
 export const cancelOrder=(db,user,id)=>advanceOrder(db,user,id,'cancelado');
-export const saveCustomerProfile=(db,user,{name,phone=''})=>setDoc(doc(db,'customerProfiles',uidOf(user)),{name:String(name).trim(),phone:String(phone).replace(/\D/g,''),updatedAt:serverTimestamp()});
+export const normalizePhone=value=>{
+  const digits=String(value??'').replace(/\D/g,'');
+  return digits.length===10||digits.length===11?'55'+digits:digits;
+};
+export async function saveCustomerProfile(db,user,{name,phone}){
+  const ref=doc(db,'customerProfiles',uidOf(user));
+  await runTransaction(db,async tx=>{
+    const old=await tx.get(ref);
+    tx.set(ref,{name:String(name).trim(),phone:normalizePhone(phone),testAcknowledged:true,
+      createdAt:old.exists()?old.data().createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  });
+}
 export async function saveCustomerAddress(db,user,address,id=null){
   const parent=collection(db,'customerProfiles',uidOf(user),'addresses');
   const ref=id?doc(parent,id):doc(parent);
