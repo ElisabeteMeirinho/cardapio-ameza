@@ -1,23 +1,31 @@
-# AMEZA — homologação da segurança de pedidos
+# AMEZA — homologação de cadastro, pedidos e indicadores
 
-Data: 26/12/2026 (Brasil). Esta branch não deve ser publicada em produção sem integração, revisão e teste de ponta a ponta.
+Ambiente isolado. NÃO publicar esta branch em produção nem usar dados pessoais reais.
 
-## Escopo
-- Regras Firestore para orders, customerProfiles e addresses. Identidade do token Auth, não do navegador.
-- Consumidor apenas lê seus próprios pedidos, inclusive visitante com Auth anônima. Restaurante aprovado e ativo apenas lê e opera pedidos do próprio estabelecimento.
-- Endereços salvos são privados do titular. O restaurante recebe apenas o endereço e contato informados no pedido destinado a ele; administração sem acesso automático a esses dados.
-- Preços são conferidos no catálogo publicado; subtotal validado no banco. Restaurante confirma frete e total. Sem confirmação de pagamento.
-- Somente transições previstas; pedido, vínculo, itens e endereço não podem ser alterados arbitrariamente. Exclusão direta bloqueada.
-- Adaptadores secure-auth.js e secure-orders.js para a futura interface. Google / e-mail com verificação / visitante anônimo; sem SMS. Acompanhamento em tempo real pela consulta autorizada. Login Google pode vincular uma conta anônima quando ainda não existe outra conta; fusão de contas não implementada.
+## Entradas independentes
+- index.html: catálogo público e links para cliente/parceria. Sem link administrativo.
+- cliente.html: cadastro obrigatório com Google ou e-mail verificado, nome, WhatsApp e ciência de teste; pedidos e histórico do próprio consumidor. cliente.html?loja=UID abre pedidos para um restaurante específico; menu.html?loja=UID oferece o link.
+- restaurante.html: painel de estabelecimento aprovado, cardápio, pedidos atribuídos ao próprio UID, atualização de etapas e link manual de WhatsApp após consentimento.
+- gestao.html: acesso separado (não anunciado no site). Gestão de parcerias e resumo agregado (sem acesso a pedidos privados).
+- config.js contém apenas valores fictícios/pendentes de homologação; nunca utilizar a configuração de produção.
 
-## Validação
-Executar npm ci e npm test (Java e Firebase Emulator necessários). Projeto fictício demo-ameza, sem utilizar os dados ou contas reais. Resultado local: 23 testes passaram, 0 falharam (9 preexistentes e 14 novos). Inclui integração do módulo de pedidos via sessões simuladas autenticadas no emulador.
+## Testes locais (sem cobrança)
+Node, Java e npm ci; rodar npm test, que inicia emuladores Auth e Firestore no projeto demo-ameza. Para trabalhar nas telas, executar:
+1. firebase emulators:start --only auth,firestore --project demo-ameza (ou npx firebase ...)
+2. Servir a pasta completa do repositório por HTTP local, preferencialmente sob /cardapio-ameza/ para manter as imagens existentes.
+3. Criar contas fictícias e confirmar e-mails no Auth emulado. Aprovar restaurante com conta administrativa cujo UID foi autorizado no emulador.
+4. Para gerar o painel com dados reais do emulador: FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run metrics:hml. O botão de atualização consulta o último resumo, não dispara uma leitura privilegiada.
+O navegador utiliza os módulos Firebase CDN já adotados pelo projeto. O emulador local precisa estar funcionando; a hospedagem remota precisa de um projeto Firebase de homologação separado e configurado.
 
-## Limites e pendências obrigatórias antes do piloto real
-- Atualmente somente 3 linhas de itens por pedido (até 10 unidades por linha): validação de 4 linhas excedeu o limite de expressões do Firestore no emulador. Refatorar para validar carrinhos maiores de forma segura.
-- Integrar a interface pública, checkout, login, histórico e painel do restaurante; impedir exposição de pedidos e etapas via demo local em produção; validar logout/troca de usuário em dispositivos compartilhados; não usar cache persistente de dados pessoais sem análise.
-- Implementar a regra final do frete confiável (distância/bairro), sem confiar no navegador, e controle de abuso/spam. Avaliar arquitetura e custos antes de habilitar serviços pagos.
-- Validar login Google real e origem autorizada, fluxo de verificação e continuidade do visitante. SMS não habilitado.
-- Validar em ambiente Firebase de homologação separado, criar duas contas de restaurante e duas de consumidor de teste, testar com dispositivos independentes e garantir administração restrita.
-- Definir retenção, remoção controlada, auditoria e processo de suporte; não expor dados individuais ao administrador automaticamente.
-- Não houve alteração em main, implantação de regras Firebase ou cobrança.
+## Segurança
+- Cadastro de consumidor obrigatório, e-mail verificado, nome, telefone e aceite de ciência de teste. Sem pedido de visitante anônimo. WhatsApp tem somente verificação de formato, não de titularidade.
+- Perfis e endereços salvos privados. Pedidos protegidos por UID do cliente e restaurante aprovado e ativo. O consumidor vê o próprio histórico em todos os restaurantes.
+- Repetir pedido carrega o catálogo atual e exige revisar e enviar; produtos indisponíveis não entram. Preços e subtotal conferidos no banco.
+- Frete e total final confirmados pelo restaurante; sem pagamento real. Status acompanhável no site; WhatsApp manual, sem API paga.
+- platformMetrics/overview: somente admin autorizado pode ler; nenhum navegador pode escrever. A agregação confiável de homologação lê dados do emulador e grava apenas totais, sem dados pessoais ou identificadores individuais. Total de clientes = perfis concluídos; vendas = pedidos concluídos, não pagamentos comprovados nem receita da AMEZA.
+
+## Pendências antes do piloto real
+- Publicar ambiente Firebase/hosting de homologação separado e validar visualmente nos dispositivos. Não foi realizado deploy de regras, domínio ou alteração na main.
+- Habilitar e validar Google OAuth no projeto HML; configurar MFA administrativa antes da produção, termos e política oficiais, retenção e exclusão de cadastro. A caixa de ciência é somente de teste.
+- Trocar o job de métricas local por processo confiável de produção com credencial de servidor e atualização programada; filtros por período, cidade/restaurante e indicadores de mensalidade, receita/inadimplência e custo ainda precisam de dados e processos próprios. Nunca usar credencial privilegiada no frontend. Sem dados financeiros inventados.
+- Refatorar limite de 3 linhas de produtos por pedido (até 10 unidades por linha), decorrente do limite de expressões das regras. Integrar cálculo de frete confiável e proteções contra abuso. Revisar personalização do cardápio real.
