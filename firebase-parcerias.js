@@ -26,7 +26,7 @@ let user=null, rows=[];
 $('signin')?.addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{await signInWithEmailAndPassword(auth,$('si-email').value.trim(),$('si-password').value);msg('auth-note','Login realizado.');}catch(err){msg('auth-note',failure(err),true)}finally{b.disabled=false;}});
 $('signup')?.addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const r=await createUserWithEmailAndPassword(auth,$('su-email').value.trim(),$('su-password').value);await sendEmailVerification(r.user);msg('auth-note','Conta criada. Confira o e-mail de verificacao, confirme e depois saia e entre novamente.');}catch(err){msg('auth-note',failure(err),true)}finally{b.disabled=false;}});
 $('logout')?.addEventListener('click',async()=>{await signOut(auth);location.reload();});
-onAuthStateChanged(auth,async u=>{user=u;try{setFirebaseStatus(u?'Conta reconhecida pelo Firebase. Verificando permissões…':'Módulo Firebase carregado. Entre ou crie uma conta para continuar.');if(page==='company')await company();else await admin();}catch(err){const detail=failure(err);setFirebaseStatus('Não foi possível consultar os dados no Firebase: '+detail,true);msg(page==='company'?'request-note':'auth-note',detail,true);}finally{window.dispatchEvent(new Event('ameza:firebase-ready'));}});
+onAuthStateChanged(auth,async u=>{user=u;rows=[];$('companies')?.replaceChildren();$('metrics-grid')?.replaceChildren();$('existing-request')?.replaceChildren();show('dashboard',false);try{setFirebaseStatus(u?'Conta reconhecida pelo Firebase. Verificando permissões…':'Módulo Firebase carregado. Entre ou crie uma conta para continuar.');if(page==='company')await company();else await admin();}catch(err){const detail=failure(err);setFirebaseStatus('Não foi possível consultar os dados no Firebase: '+detail,true);msg(page==='company'?'request-note':'auth-note',detail,true);}finally{window.dispatchEvent(new Event('ameza:firebase-ready'));}});
 async function company(){
  const active=!!user;
  show('auth-forms',!active);show('logout',active);show('request-panel',active);
@@ -55,14 +55,18 @@ $('application-form')?.addEventListener('submit',async e=>{
  }catch(err){msg('request-note',failure(err),true)}finally{b.disabled=false;}
 });
 async function admin(){
+ const current=user;
  $('metrics-grid')?.replaceChildren();
  if(!user){show('admin-login',true);show('dashboard',false);return;}
  await user.reload();await user.getIdToken(true);
  if(!user.emailVerified){show('admin-login',true);show('dashboard',false);msg('auth-note','Confirme o e-mail da sua conta antes de entrar.',true);return;}
- const grant=await getDoc(doc(db,'platformAdmins',user.uid));
+ if(current!==user)return;
+ const grant=await getDoc(doc(db,'platformAdmins',current.uid));
+ if(current!==user)return;
  if(!grant.exists()||grant.data().enabled!==true){show('admin-login',true);show('dashboard',false);msg('auth-note','Conta sem acesso de administracao. Configure seu UID no Firestore conforme as instrucoes.',true);return;}
  show('admin-login',false);show('dashboard',true);
  const snapshot=await getDocs(collection(db,'partnerApplications'));
+ if(current!==user)return;
  rows=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
  render();
  await refreshMetrics();
