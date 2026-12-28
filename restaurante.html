@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
+<head><script type="importmap">{"imports":{"firebase/auth":"https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js","firebase/firestore":"https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js"}}</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Painel do restaurante | AMEZA</title>
@@ -12,11 +12,11 @@
   <link rel="icon" href="/cardapio-ameza/assets/ameza-simbolo-oficial.png?v=3" type="image/png">
   <link rel="stylesheet" href="brand.css?v=13">
   <!-- AMEZA visual cache refresh 2026-11-16 -->
-</head>
+<link rel="stylesheet" href="hml-portal.css"></head>
 <body class="dashboard-page" data-operacao="restaurante">
   <header><div class="top">
     <a class="brand" href="index.html" aria-label="AMEZA — início"><img class="brand-logo" src="/cardapio-ameza/assets/ameza-logo-oficial.png?v=4" alt="AMEZA — Cardápios Inclusivos"></a>
-    <nav><a href="index.html">Ver cardápios</a><a href="empresa.html">Parceria</a><a href="gestao.html">Administração</a></nav>
+    <nav><a href="index.html">Ver cardápios</a><a href="empresa.html">Parceria</a><a href="cliente.html">Área do cliente</a></nav>
   </div></header>
   <main>
     <section class="hero"><div class="eyebrow">ÁREA DO RESTAURANTE</div><h1>Seu cardápio, do seu jeito.</h1><p>Cadastre os pratos, informe os ingredientes e publique as opções que deseja mostrar aos consumidores.</p></section>
@@ -31,7 +31,7 @@
       <p class="muted">Ainda não tem parceria? <a href="empresa.html">Solicite seu cadastro por aqui.</a></p>
     </section>
     <div id="workspace" class="hidden">
-      <section class="panel" id="public-menu-panel">
+      <section class="panel"><h2>Pedidos e entregas</h2><p id="orders-note" role="status">Aguardando pedidos.</p><div id="restaurant-orders"></div></section><section class="panel" id="public-menu-panel">
         <h2>Divulgue seu cardápio</h2>
         <p class="muted">Este é o link exclusivo do seu restaurante. Ele abre diretamente seu cardápio público e continua o mesmo quando você atualiza os pratos.</p>
         <label class="menu-link-label" for="public-menu-url">Link do seu cardápio</label>
