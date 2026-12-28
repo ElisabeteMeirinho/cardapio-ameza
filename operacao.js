@@ -63,6 +63,9 @@ onAuthStateChanged(auth, async (currentUser) => {
   const currentSession=++orderSession;
   unsubscribeOrders?.();unsubscribeOrders=null;
   $("restaurant-orders")?.replaceChildren();
+  $("products")?.replaceChildren();products=[];
+  $("public-menu-url").value="";$("menu-qr").replaceChildren();
+  $("product-form").reset();$("product-id").value="";
   partner=null;
   user = currentUser;
   publicShareContent = null;
@@ -79,13 +82,15 @@ onAuthStateChanged(auth, async (currentUser) => {
   show('workspace', false);
   $('session').textContent = `Conta: ${user.email}`;
   try {
-    await user.reload();
-    await user.getIdToken(true);
-    if (!user.emailVerified) {
+    await currentUser.reload();
+    await currentUser.getIdToken(true);
+    if(currentSession!==orderSession)return;
+    if (!currentUser.emailVerified) {
       notify('Confirme seu e-mail antes de acessar o painel.', true);
       return;
     }
-    const application = await getDoc(doc(db, 'partnerApplications', user.uid));
+    const application = await getDoc(doc(db, 'partnerApplications', currentUser.uid));
+    if(currentSession!==orderSession)return;
     if (!application.exists()) {
       notify('Não encontramos uma solicitação de parceria nesta conta. Acesse “Solicitar parceria”.', true);
       return;
@@ -144,7 +149,9 @@ $('download-qr').addEventListener('click', () => {
 });
 
 async function refreshProducts() {
+  const session=orderSession;
   const snapshot = await getDocs(query(collection(db, 'menuProducts'), where('merchantUid', '==', user.uid)));
+  if(session!==orderSession)return;
   products = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
   $('product-total').textContent = `${products.length} prato(s)`;
